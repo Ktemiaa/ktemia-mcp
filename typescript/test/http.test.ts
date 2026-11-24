@@ -157,6 +157,17 @@ describe("credentials", () => {
     assert.deepEqual(presentedKey(request), { key: KEY_A, oauth: false });
   });
 
+  test("dedicated-deployment keys and tokens are accepted", () => {
+    const key = "sk_live_ktemia_d.t7x2." + "A".repeat(43);
+    const token = "ktemia_at_d.t7x2." + "T".repeat(43);
+    const of = (value: string) =>
+      presentedKey(new Request(URL_MCP, { headers: { "x-api-key": value } }));
+    assert.deepEqual(of(key), { key, oauth: false });
+    assert.deepEqual(of(token), { key: token, oauth: true });
+    // The tag is constrained, so it cannot be used to smuggle arbitrary text.
+    assert.ok("error" in of("sk_live_ktemia_d.T7!X." + "A".repeat(43)));
+  });
+
   test("the relay secret and caller address go upstream only when configured", async () => {
     const calls = stubUpstream();
     const plain = await connect(makeApp(), { "x-api-key": KEY_A }, "auto");

@@ -31,10 +31,14 @@ import {
 import { KtemiaClient, KtemiaError, VERSION } from "./client.js";
 import { createServer } from "./server.js";
 
-/** Every key Ktemia issues: this prefix and 43 URL-safe characters. */
-const API_KEY_PATTERN = /^sk_live_ktemia_[A-Za-z0-9_-]{43}$/;
+/**
+ * Every key Ktemia issues: this prefix and 43 URL-safe characters. Business
+ * accounts with a dedicated deployment get a `d.<tag>.` routing segment after
+ * the prefix, which the load balancer routes on.
+ */
+const API_KEY_PATTERN = /^sk_live_ktemia_(?:d\.[a-z0-9]{3,12}\.)?[A-Za-z0-9_-]{43}$/;
 /** An OAuth access token: a one-hour key the authorization server issued. */
-const OAUTH_TOKEN_PATTERN = /^ktemia_at_[A-Za-z0-9_-]{43}$/;
+const OAUTH_TOKEN_PATTERN = /^ktemia_at_(?:d\.[a-z0-9]{3,12}\.)?[A-Za-z0-9_-]{43}$/;
 
 export const MCP_PATH = "/mcp";
 export const PROTECTED_RESOURCE_PATH = "/.well-known/oauth-protected-resource";
