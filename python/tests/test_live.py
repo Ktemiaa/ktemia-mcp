@@ -123,6 +123,12 @@ async def test_flight_search_pages_and_details_carry_links(client: KtemiaClient)
     assert options, "details returned no booking options"
     # Booking links are the product. A rename here breaks every agent.
     assert options[0].get("providerUrl", "").startswith("http")
+    # The link must be ours, not the seller's own address: it is resolved on
+    # the click, so a seller URL here would mean details went back to fetching
+    # every option up front and hitting the upstream bot wall.
+    assert options[0]["providerUrl"].startswith(
+        "https://api.ktemia.com/flights/book?ref="
+    ), "providerUrl must be a Ktemia click link, not a raw seller URL"
     assert options[0].get("providerCode")
 
 

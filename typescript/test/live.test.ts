@@ -160,6 +160,14 @@ describe("live: flight search and paging", { skip }, () => {
       option.providerUrl?.startsWith("http"),
       "booking options must carry a providerUrl",
     );
+    // The link must be ours, not the seller's own address: it is resolved on
+    // the click, so a seller URL here would mean details went back to
+    // fetching every option up front and hitting the upstream bot wall.
+    assert.match(
+      option.providerUrl!,
+      /^https:\/\/api\.ktemia\.com\/flights\/book\?ref=/,
+      "providerUrl must be a Ktemia click link, not a raw seller URL",
+    );
     assert.ok(option.providerCode, "booking options must carry a providerCode");
   });
 });

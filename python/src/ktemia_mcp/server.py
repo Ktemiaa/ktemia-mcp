@@ -447,7 +447,8 @@ def create_server(
         name=details["name"],
         title=details["title"],
         description=spec.describe(
-            details["name"], ["tokenLifetimeNote", "quotaNote", "searchNotBookNote"]
+            details["name"],
+            ["tokenLifetimeNote", "quotaNote", "searchNotBookNote", "bookingLinkNote"],
         ),
         annotations=READ_ONLY_ANNOTATIONS,
     )

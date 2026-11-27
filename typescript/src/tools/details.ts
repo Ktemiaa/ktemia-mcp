@@ -23,6 +23,7 @@ export function registerDetailTools(
         "tokenLifetimeNote",
         "quotaNote",
         "searchNotBookNote",
+        "bookingLinkNote",
       ]),
       inputSchema: z.object({
         vertical: z
