@@ -1,7 +1,7 @@
 # Ktemia MCP server
 
 [![MCP Badge](https://lobehub.com/badge/mcp/ktemiaa-ktemia-mcp)](https://lobehub.com/mcp/ktemiaa-ktemia-mcp)
-[![M8ven Score](https://m8ven.ai/badge/mcp/ktemiaa/ktemia-mcp?variant=verified)](https://m8ven.ai/mcp/ktemiaa/ktemia-mcp?s=readme)
+[![M8ven Score](https://m8ven.ai/badge/mcp/ktemiaa-ktemia-mcp-qw71jj?v=276fb9cecd1fcd0e3a3bbdafc530abb1)](https://m8ven.ai/mcp/ktemiaa-ktemia-mcp-qw71jj?s=readme)
 
 A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Connect Cursor, Claude Code, Codex, VS Code, Claude Desktop, or any MCP client to it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link.
 
