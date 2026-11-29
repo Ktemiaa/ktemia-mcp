@@ -241,13 +241,16 @@ class KtemiaClient:
                         "costs no quota, then tell the user."
                     ),
                 )
-            base = envelope["message"] if envelope else "Too many requests, or too many running at once."
+            fallback = "Too many requests, or too many running at once."
+            base = envelope["message"] if envelope else fallback
             wait = "1 second" if retry_after == "1" else f"{retry_after or 'a few'} seconds"
             raise KtemiaError(
                 code=code,
                 status=429,
                 retryable=True,
-                message=f"{base} Wait {wait} and retry. This is a rate limit, not the monthly quota.",
+                message=(
+                    f"{base} Wait {wait} and retry. This is a rate limit, not the monthly quota."
+                ),
             )
 
         if envelope:
