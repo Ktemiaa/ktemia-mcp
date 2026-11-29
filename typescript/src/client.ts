@@ -6,7 +6,7 @@
  * and nothing else.
  */
 
-export const VERSION = "0.1.6";
+export const VERSION = "0.1.7";
 
 const DEFAULT_BASE_URL = "https://api.ktemia.com";
 
@@ -252,8 +252,8 @@ export class KtemiaClient {
         status: 429,
         retryable: true,
         message:
-          (envelope?.message ?? "Too many requests per second.") +
-          ` Wait ${retryAfter ?? "a few"} seconds and retry. This is a speed limit, not the monthly quota.`,
+          (envelope?.message ?? "Too many requests, or too many running at once.") +
+          ` Wait ${retryAfter === "1" ? "1 second" : `${retryAfter ?? "a few"} seconds`} and retry. This is a rate limit, not the monthly quota.`,
       });
     }
 

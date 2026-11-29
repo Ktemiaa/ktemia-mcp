@@ -154,7 +154,7 @@ Two different errors both arrive as HTTP 429, and they mean opposite things:
 
 | Code | Meaning | What to do |
 | ---- | ------- | ---------- |
-| `RATE_LIMIT_EXCEEDED` | Too many requests per second | Wait for `Retry-After`, then retry |
+| `RATE_LIMIT_EXCEEDED` | Too many requests per second, or more running at once than the plan allows (Free 2, Pro 10, Business 50) | Wait for `Retry-After`, then retry |
 | `QUOTA_EXCEEDED` | The month's allowance is gone | Stop. Retrying cannot help. |
 
 Limits per plan are on [pricing](https://www.ktemia.com/pricing/).

@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 
 DEFAULT_BASE_URL = "https://api.ktemia.com"
 
@@ -241,15 +241,13 @@ class KtemiaClient:
                         "costs no quota, then tell the user."
                     ),
                 )
-            base = envelope["message"] if envelope else "Too many requests per second."
+            base = envelope["message"] if envelope else "Too many requests, or too many running at once."
+            wait = "1 second" if retry_after == "1" else f"{retry_after or 'a few'} seconds"
             raise KtemiaError(
                 code=code,
                 status=429,
                 retryable=True,
-                message=(
-                    f"{base} Wait {retry_after or 'a few'} seconds and retry. "
-                    "This is a speed limit, not the monthly quota."
-                ),
+                message=f"{base} Wait {wait} and retry. This is a rate limit, not the monthly quota.",
             )
 
         if envelope:
