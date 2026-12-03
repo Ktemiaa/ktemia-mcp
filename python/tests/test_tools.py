@@ -384,3 +384,49 @@ async def test_unknown_enum_value_is_rejected(api):
             },
         )
     assert calls == []
+
+
+# ── Bags ─────────────────────────────────────────────────────────────────────
+
+_ROUTE = {"origin": "LIS", "destination": "LHR", "departureDate": "2027-03-15"}
+
+
+async def test_bags_are_passed_through_to_the_search(api):
+    api(_paged())
+    result = await _call(
+        "ktemia_search_flights", {**_ROUTE, "bags": {"checked": 2, "carryOn": 1}}
+    )
+    assert not result.is_error
+    assert api.bodies[0] == {**_ROUTE, "bags": {"checked": 2, "carryOn": 1}}
+
+
+async def test_bags_send_only_the_counts_given(api):
+    api(_paged())
+    await _call("ktemia_search_flights", {**_ROUTE, "bags": {"checked": 1}})
+    assert api.bodies[0]["bags"] == {"checked": 1}
+
+
+async def test_omitted_bags_are_not_sent(api):
+    api(_paged())
+    await _call("ktemia_search_flights", _ROUTE)
+    assert "bags" not in api.bodies[0]
+
+
+@pytest.mark.parametrize(
+    "bags",
+    [
+        {"checked": 3},
+        {"checked": -1},
+        {"carryOn": 2},
+        {"carryOn": -1},
+        {"checked": 1.5},
+        {"checked": 1, "personal": 1},
+    ],
+)
+async def test_out_of_bounds_bags_are_rejected(api, bags):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    calls = api(_paged())
+    with pytest.raises(ToolError):
+        await _call("ktemia_search_flights", {**_ROUTE, "bags": bags})
+    assert calls == []

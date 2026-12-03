@@ -61,6 +61,19 @@ class Passengers(BaseModel):
     infantsOnLap: Annotated[int, Field(ge=0, le=9)] | None = None
 
 
+class Bags(BaseModel):
+    """Bags each flight traveller brings, priced into the fare when set.
+
+    ``extra="forbid"`` for the same reason as :class:`Passengers`, and because
+    the API itself rejects unknown keys with a 400.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    checked: Annotated[int, Field(ge=0, le=2)] | None = None
+    carryOn: Annotated[int, Field(ge=0, le=1)] | None = None
+
+
 class Leg(BaseModel):
     """One leg of a multi-city flight itinerary."""
 

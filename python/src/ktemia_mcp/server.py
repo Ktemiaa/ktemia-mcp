@@ -28,6 +28,7 @@ from .client import VERSION, KtemiaClient, KtemiaError
 from .result import READ_ONLY_ANNOTATIONS, compact, fail, id_string, ok
 from .types import (
     Alliance,
+    Bags,
     Cabin,
     CarClass,
     CarSortBy,
@@ -223,6 +224,7 @@ def create_server(
         legs: Annotated[list[Leg] | None, _param(flights["name"], "legs")] = None,
         cabin: Annotated[Cabin | None, _param(flights["name"], "cabin")] = None,
         passengers: Annotated[Passengers | None, _param(flights["name"], "passengers")] = None,
+        bags: Annotated[Bags | None, _param(flights["name"], "bags")] = None,
         maxStops: Annotated[int | None, _bounded(flights["name"], "maxStops", ge=0, le=3)] = None,
         airlines: Annotated[list[str] | None, _param(flights["name"], "airlines")] = None,
         alliances: Annotated[list[Alliance] | None, _param(flights["name"], "alliances")] = None,
@@ -267,6 +269,7 @@ def create_server(
                     "legs": [leg.model_dump() for leg in legs] if legs else None,
                     "cabin": cabin,
                     "passengers": (compact(passengers.model_dump()) if passengers else None),
+                    "bags": compact(bags.model_dump()) if bags else None,
                     "maxStops": maxStops,
                     "airlines": airlines,
                     "alliances": alliances,

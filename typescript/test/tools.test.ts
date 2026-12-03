@@ -489,3 +489,74 @@ describe("details routing", () => {
     });
   }
 });
+
+describe("bags", () => {
+  const route = {
+    origin: "LIS",
+    destination: "LHR",
+    departureDate: "2027-03-15",
+  };
+
+  test("bags are passed through to the search body", async () => {
+    const calls = stubUpstream({ page: 1, hasMore: false });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_search_flights",
+      arguments: { ...route, bags: { checked: 2, carryOn: 1 } },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.deepEqual(calls[0]?.body, {
+      ...route,
+      bags: { checked: 2, carryOn: 1 },
+    });
+  });
+
+  test("only the bag counts given are sent", async () => {
+    const calls = stubUpstream({ page: 1, hasMore: false });
+    const { client } = await connect();
+
+    await client.callTool({
+      name: "ktemia_search_flights",
+      arguments: { ...route, bags: { checked: 1 } },
+    });
+
+    assert.deepEqual((calls[0]?.body as { bags?: unknown }).bags, {
+      checked: 1,
+    });
+  });
+
+  test("omitted bags are not sent", async () => {
+    const calls = stubUpstream({ page: 1, hasMore: false });
+    const { client } = await connect();
+
+    await client.callTool({ name: "ktemia_search_flights", arguments: route });
+
+    assert.equal(calls[0]?.method, "POST");
+    assert.ok(!("bags" in (calls[0]?.body as object)));
+  });
+
+  const outOfBounds = [
+    { checked: 3 },
+    { checked: -1 },
+    { carryOn: 2 },
+    { carryOn: -1 },
+    { checked: 1.5 },
+    { checked: 1, personal: 1 },
+  ];
+  for (const bags of outOfBounds) {
+    test(`bags ${JSON.stringify(bags)} is rejected before any request`, async () => {
+      const calls = stubUpstream();
+      const { client } = await connect();
+
+      const result = await client.callTool({
+        name: "ktemia_search_flights",
+        arguments: { ...route, bags },
+      });
+
+      assert.equal(result.isError, true);
+      assert.equal(calls.length, 0);
+    });
+  }
+});

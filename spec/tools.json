@@ -121,6 +121,9 @@
         "passengers": {
           "description": "Traveller counts: adults (12 and over), children (2-11), infantsOnLap (under 2, on an adult's lap). Defaults to one adult. Count seniors, students and youths as adults, and an infant in their own seat as a child. At most 9 in total, and no more lap infants than adults."
         },
+        "bags": {
+          "description": "Bags each traveller brings, as {checked: 0-2, carryOn: 0-1}. When set, price and totalPrice include those bag fees per traveller for the whole trip. Sellers that do not publish bag fees are left out, so expect fewer results. Ask the traveller how many bags they need rather than assuming."
+        },
         "maxStops": {
           "description": "Maximum stops per leg. 0 is non-stop only."
         },

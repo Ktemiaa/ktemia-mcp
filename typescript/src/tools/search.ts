@@ -130,6 +130,14 @@ export function registerSearchTools(
           .strict()
           .optional()
           .describe(param(flights.name, "passengers")),
+        bags: z
+          .object({
+            checked: z.number().int().min(0).max(2).optional(),
+            carryOn: z.number().int().min(0).max(1).optional(),
+          })
+          .strict()
+          .optional()
+          .describe(param(flights.name, "bags")),
         maxStops: z
           .number()
           .int()
