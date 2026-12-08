@@ -47,7 +47,7 @@ Country: TypeAlias = Annotated[str, Field(min_length=2, max_length=2)]
 
 
 class Passengers(BaseModel):
-    """Flight passenger counts: the three kinds kayak.com searches with.
+    """Flight passenger counts: the three kinds a flight search accepts.
 
     ``extra="forbid"`` so a misspelled count - or a retired one such as
     seniors - surfaces as a validation error rather than being silently
