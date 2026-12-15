@@ -81,7 +81,7 @@ invalid publisher.
 5. **Watch the run:** `gh run watch` on the `Publish` run. The `registry`
    job starts only after `npm` and `pypi` both succeed. Each job checks
    that the tag matches its package version before uploading, and the PyPI job
-   checks that the exact wheel it is about to upload serves all seven tools.
+   checks that the exact wheel it is about to upload serves every tool.
 
 npm and PyPI both take a few minutes to serve a new version after the run
 succeeds. npm in particular says "Your package is being processed" and keeps

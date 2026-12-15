@@ -11,6 +11,7 @@ import { test, describe, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { clientIpFrom, createHttpApp, presentedKey } from "../dist/http.js";
+import { TOOLS } from "../dist/spec.js";
 
 const KEY_A = "sk_live_ktemia_" + "A".repeat(43);
 const KEY_B = "sk_live_ktemia_" + "B".repeat(43);
@@ -91,11 +92,13 @@ const MCP_HEADERS = {
 
 for (const mode of ["legacy", "auto"] as const) {
   describe(`hosted server, ${mode} client`, () => {
-    test("lists all seven tools for a caller with a key", async () => {
+    test("lists every tool for a caller with a key", async () => {
       stubUpstream();
       const client = await connect(makeApp(), { "x-api-key": KEY_A }, mode);
       const { tools } = await client.listTools();
-      assert.equal(tools.length, 7);
+      // The count is the spec's, so adding a tool to spec/tools.json does not
+      // need this number edited in two places.
+      assert.equal(tools.length, TOOLS.length);
       await client.close();
     });
 

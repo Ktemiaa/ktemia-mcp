@@ -1,4 +1,4 @@
-"""The Ktemia MCP server: all seven tools.
+"""The Ktemia MCP server: all thirteen tools.
 
 Mirrors ``typescript/src/server.ts`` and ``typescript/src/tools/*.ts``. Every
 piece of prose comes from ``spec/tools.json``, so the two packages describe
@@ -25,13 +25,14 @@ from pydantic import Field
 
 from . import spec
 from .client import VERSION, KtemiaClient, KtemiaError
-from .result import READ_ONLY_ANNOTATIONS, compact, fail, id_string, ok
+from .result import annotations, compact, fail, id_string, ok
 from .types import (
     Alliance,
     Bags,
     Cabin,
     CarClass,
     CarSortBy,
+    ChecksPerDay,
     Country,
     FlightSortBy,
     HotelSortBy,
@@ -39,8 +40,12 @@ from .types import (
     Leg,
     LocationType,
     LookupKind,
+    MonitorId,
+    MonitorStatus,
     Passengers,
     PriceMode,
+    ReportCadence,
+    ReportChannel,
     ReviewSort,
     ReviewSource,
     SortOrder,
@@ -60,15 +65,21 @@ LOOKUP_ENDPOINTS = {
 
 INSTRUCTIONS = (
     "Ktemia searches flights, hotels, and car rentals across many providers "
-    "and compares them. It never books, holds, or pays for anything.\n\n"
+    "and compares them, and follows a hotel's price over time. It never "
+    "books, holds, or pays for anything.\n\n"
     "Resolve places with ktemia_lookup before searching: flight searches take "
-    "the airport code, hotel and car searches take the numeric locationId. "
+    "the airport code, hotel and car searches take the numeric locationId, "
+    "and following one property takes its hotelId, which is not the same id. "
     "Never guess a code, a city, or a date - ask the user, because a guessed "
     "value spends quota and returns a confident answer about the wrong trip.\n\n"
+    "'Is this price good?' and 'tell me if it drops' are monitor questions, "
+    "not search questions: a search has no memory. Start one with "
+    "ktemia_watch_hotel_price and read it with ktemia_get_hotel_price_history.\n\n"
     "Every call except ktemia_key_status costs one request against the "
     "account's monthly quota, and a search costs one per page on top of the "
-    "one that starts it. Page only as far as the user needs. On "
-    "QUOTA_EXCEEDED, stop and say so; on RATE_LIMIT_EXCEEDED, wait and retry."
+    "one that starts it. A monitor's scheduled checks each cost one too. Page "
+    "only as far as the user needs. On QUOTA_EXCEEDED, stop and say so; on "
+    "RATE_LIMIT_EXCEEDED, wait and retry."
 )
 
 
@@ -96,7 +107,7 @@ def create_server(
     api_key: str | None = None,
     base_url: str | None = None,
 ) -> MCPServer:
-    """Builds the server with all seven tools registered."""
+    """Builds the server with all thirteen tools registered."""
     app = MCPServer(
         name="ktemia",
         title="Ktemia Travel Search",
@@ -160,7 +171,7 @@ def create_server(
         name=key_status["name"],
         title=key_status["title"],
         description=key_status["description"],
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(key_status),
     )
     async def ktemia_key_status() -> CallToolResult:
         try:
@@ -175,7 +186,7 @@ def create_server(
         name=lookup["name"],
         title=lookup["title"],
         description=spec.describe(lookup["name"], ["quotaNote"]),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(lookup),
     )
     async def ktemia_lookup(
         kind: Annotated[LookupKind, _required(lookup["name"], "kind")],
@@ -213,7 +224,7 @@ def create_server(
             flights["name"],
             ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(flights),
     )
     async def ktemia_search_flights(
         nextToken: Annotated[str | None, _param(flights["name"], "nextToken")] = None,
@@ -294,7 +305,7 @@ def create_server(
             hotels["name"],
             ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(hotels),
     )
     async def ktemia_search_hotels(
         nextToken: Annotated[str | None, _param(hotels["name"], "nextToken")] = None,
@@ -372,7 +383,7 @@ def create_server(
             cars["name"],
             ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(cars),
     )
     async def ktemia_search_cars(
         nextToken: Annotated[str | None, _param(cars["name"], "nextToken")] = None,
@@ -453,7 +464,7 @@ def create_server(
             details["name"],
             ["tokenLifetimeNote", "quotaNote", "searchNotBookNote", "bookingLinkNote"],
         ),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(details),
     )
     async def ktemia_get_details(
         vertical: Annotated[Vertical, _required(details["name"], "vertical")],
@@ -476,7 +487,7 @@ def create_server(
         name=reviews["name"],
         title=reviews["title"],
         description=spec.describe(reviews["name"], ["quotaNote"]),
-        annotations=READ_ONLY_ANNOTATIONS,
+        annotations=annotations(reviews),
     )
     async def ktemia_get_hotel_reviews(
         hotelId: Annotated[IdLike, _required(reviews["name"], "hotelId")],
@@ -512,6 +523,241 @@ def create_server(
                 ),
             )
             return ok(data)
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── Price one property now ───────────────────────────────────────────────
+    price = spec.tool("ktemia_get_hotel_price")
+
+    @app.tool(
+        name=price["name"],
+        title=price["title"],
+        description=spec.describe(
+            price["name"],
+            ["propertyIdNote", "askDoNotGuessNote", "quotaNote", "searchNotBookNote"],
+        ),
+        annotations=annotations(price),
+    )
+    async def ktemia_get_hotel_price(
+        hotelId: Annotated[IdLike, _required(price["name"], "hotelId")],
+        checkin: Annotated[str, _required(price["name"], "checkin")],
+        checkout: Annotated[str, _required(price["name"], "checkout")],
+        adults: Annotated[int | None, _bounded(price["name"], "adults", ge=1, le=16)] = None,
+        rooms: Annotated[int | None, _bounded(price["name"], "rooms", ge=1, le=8)] = None,
+        childAges: Annotated[
+            list[Annotated[int, Field(ge=0, le=17)]] | None,
+            _param(price["name"], "childAges"),
+        ] = None,
+        country: Annotated[Country | None, _param(price["name"], "country")] = None,
+    ) -> CallToolResult:
+        try:
+            data = await get_client().get(
+                "/hotels/price",
+                compact(
+                    {
+                        "hotelId": id_string(hotelId),
+                        "checkin": checkin,
+                        "checkout": checkout,
+                        "adults": adults,
+                        "rooms": rooms,
+                        "childAges": childAges,
+                        "country": country,
+                    }
+                ),
+            )
+            return ok(data)
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── Start following ──────────────────────────────────────────────────────
+    watch = spec.tool("ktemia_watch_hotel_price")
+
+    @app.tool(
+        name=watch["name"],
+        title=watch["title"],
+        description=spec.describe(
+            watch["name"],
+            [
+                "propertyIdNote",
+                "monitorNote",
+                "monitorCostNote",
+                "askDoNotGuessNote",
+                "quotaNote",
+            ],
+        ),
+        annotations=annotations(watch),
+    )
+    async def ktemia_watch_hotel_price(
+        hotelId: Annotated[IdLike, _required(watch["name"], "hotelId")],
+        checkin: Annotated[str, _required(watch["name"], "checkin")],
+        checkout: Annotated[str, _required(watch["name"], "checkout")],
+        adults: Annotated[int | None, _bounded(watch["name"], "adults", ge=1, le=16)] = None,
+        rooms: Annotated[int | None, _bounded(watch["name"], "rooms", ge=1, le=8)] = None,
+        childAges: Annotated[
+            list[Annotated[int, Field(ge=0, le=17)]] | None,
+            _param(watch["name"], "childAges"),
+        ] = None,
+        country: Annotated[Country | None, _param(watch["name"], "country")] = None,
+        label: Annotated[str | None, _bounded(watch["name"], "label", max_length=80)] = None,
+        checksPerDay: Annotated[
+            ChecksPerDay | None, _param(watch["name"], "checksPerDay")
+        ] = None,
+        targetPrice: Annotated[
+            float | None, _bounded(watch["name"], "targetPrice", gt=0)
+        ] = None,
+        reportChannel: Annotated[
+            ReportChannel | None, _param(watch["name"], "reportChannel")
+        ] = None,
+        reportCadence: Annotated[
+            ReportCadence | None, _param(watch["name"], "reportCadence")
+        ] = None,
+    ) -> CallToolResult:
+        try:
+            data = await get_client().post(
+                "/hotels/monitors",
+                compact(
+                    {
+                        "hotelId": id_string(hotelId),
+                        "checkin": checkin,
+                        "checkout": checkout,
+                        "adults": adults,
+                        "rooms": rooms,
+                        "childAges": childAges,
+                        "country": country,
+                        "label": label,
+                        "checksPerDay": checksPerDay,
+                        "targetPrice": targetPrice,
+                        "reportChannel": reportChannel,
+                        "reportCadence": reportCadence,
+                    }
+                ),
+            )
+            return ok(data)
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── List ─────────────────────────────────────────────────────────────────
+    monitors = spec.tool("ktemia_list_hotel_monitors")
+
+    @app.tool(
+        name=monitors["name"],
+        title=monitors["title"],
+        description=spec.describe(monitors["name"], ["monitorNote", "quotaNote"]),
+        annotations=annotations(monitors),
+    )
+    async def ktemia_list_hotel_monitors() -> CallToolResult:
+        try:
+            return ok(await get_client().get("/hotels/monitors"))
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── History ──────────────────────────────────────────────────────────────
+    history = spec.tool("ktemia_get_hotel_price_history")
+
+    @app.tool(
+        name=history["name"],
+        title=history["title"],
+        description=spec.describe(history["name"], ["quotaNote"]),
+        annotations=annotations(history),
+    )
+    async def ktemia_get_hotel_price_history(
+        monitorId: Annotated[MonitorId, _required(history["name"], "monitorId")],
+        since: Annotated[str | None, _param(history["name"], "since")] = None,
+        until: Annotated[str | None, _param(history["name"], "until")] = None,
+    ) -> CallToolResult:
+        try:
+            data = await get_client().get(
+                f"/hotels/monitors/{monitorId}/history",
+                compact({"since": since, "until": until}),
+            )
+            return ok(data)
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── Update ───────────────────────────────────────────────────────────────
+    update = spec.tool("ktemia_update_hotel_monitor")
+
+    @app.tool(
+        name=update["name"],
+        title=update["title"],
+        description=spec.describe(
+            update["name"], ["monitorNote", "monitorCostNote", "quotaNote"]
+        ),
+        annotations=annotations(update),
+    )
+    async def ktemia_update_hotel_monitor(
+        monitorId: Annotated[MonitorId, _required(update["name"], "monitorId")],
+        label: Annotated[str | None, _bounded(update["name"], "label", max_length=80)] = None,
+        status: Annotated[MonitorStatus | None, _param(update["name"], "status")] = None,
+        checksPerDay: Annotated[
+            ChecksPerDay | None, _param(update["name"], "checksPerDay")
+        ] = None,
+        targetPrice: Annotated[
+            float | None, _bounded(update["name"], "targetPrice", gt=0)
+        ] = None,
+        clearTargetPrice: Annotated[
+            bool | None, _param(update["name"], "clearTargetPrice")
+        ] = None,
+        reportChannel: Annotated[
+            ReportChannel | None, _param(update["name"], "reportChannel")
+        ] = None,
+        reportCadence: Annotated[
+            ReportCadence | None, _param(update["name"], "reportCadence")
+        ] = None,
+    ) -> CallToolResult:
+        try:
+            if targetPrice is not None and clearTargetPrice:
+                raise KtemiaError(
+                    code="INVALID_REQUEST",
+                    status=400,
+                    param="targetPrice",
+                    message=(
+                        "Send either targetPrice or clearTargetPrice, not "
+                        "both. No target is the absence of one, not a target "
+                        "of zero."
+                    ),
+                )
+            changes = compact(
+                {
+                    "label": label,
+                    "status": status,
+                    "checksPerDay": checksPerDay,
+                    "targetPrice": targetPrice,
+                    "clearTargetPrice": clearTargetPrice or None,
+                    "reportChannel": reportChannel,
+                    "reportCadence": reportCadence,
+                }
+            )
+            if not changes:
+                raise KtemiaError(
+                    code="MISSING_FIELD",
+                    status=400,
+                    message=(
+                        "Nothing to change. Pass at least one of label, "
+                        "status, checksPerDay, targetPrice, "
+                        "clearTargetPrice, reportChannel or reportCadence. "
+                        "The property and the stay cannot be changed: other "
+                        "dates need their own monitor."
+                    ),
+                )
+            return ok(await get_client().patch(f"/hotels/monitors/{monitorId}", changes))
+        except Exception as error:  # noqa: BLE001
+            return fail(error)
+
+    # ── Stop ─────────────────────────────────────────────────────────────────
+    stop = spec.tool("ktemia_stop_hotel_monitor")
+
+    @app.tool(
+        name=stop["name"],
+        title=stop["title"],
+        description=spec.describe(stop["name"], ["quotaNote"]),
+        annotations=annotations(stop),
+    )
+    async def ktemia_stop_hotel_monitor(
+        monitorId: Annotated[MonitorId, _required(stop["name"], "monitorId")],
+    ) -> CallToolResult:
+        try:
+            return ok(await get_client().delete(f"/hotels/monitors/{monitorId}"))
         except Exception as error:  # noqa: BLE001
             return fail(error)
 

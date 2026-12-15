@@ -430,3 +430,147 @@ async def test_out_of_bounds_bags_are_rejected(api, bags):
     with pytest.raises(ToolError):
         await _call("ktemia_search_flights", {**_ROUTE, "bags": bags})
     assert calls == []
+
+
+# ── Hotel price monitors ─────────────────────────────────────────────────────
+
+_STAY = {"hotelId": "5782", "checkin": "2027-03-10", "checkout": "2027-03-12"}
+_MONITOR_ID = "mon_8Kq2wR4tZ1xV"
+
+
+async def test_price_asks_the_single_property_endpoint(api):
+    api(lambda r: httpx.Response(200, json={"hotelId": "5782", "available": True}))
+    result = await _call("ktemia_get_hotel_price", _STAY)
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].url.path == "/hotels/price"
+    assert api.calls[0].url.params["hotelId"] == "5782"
+    # One request, not a city search paged until the property turns up.
+    assert len(api.calls) == 1
+
+
+async def test_numeric_hotel_id_is_accepted_when_pricing(api):
+    api(lambda r: httpx.Response(200, json={"available": False}))
+    result = await _call("ktemia_get_hotel_price", {**_STAY, "hotelId": 5782})
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].url.params["hotelId"] == "5782"
+
+
+async def test_watch_posts_the_monitor(api):
+    api(lambda r: httpx.Response(200, json={"monitorId": _MONITOR_ID}))
+    result = await _call(
+        "ktemia_watch_hotel_price",
+        {**_STAY, "checksPerDay": 2, "targetPrice": 180, "label": "March offsite"},
+    )
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].method == "POST"
+    assert api.calls[0].url.path == "/hotels/monitors"
+    assert api.bodies[0] == {
+        **_STAY,
+        "checksPerDay": 2,
+        "targetPrice": 180,
+        "label": "March offsite",
+    }
+
+
+async def test_watch_refuses_a_frequency_the_slots_do_not_divide(api):
+    """Three checks a day would not fall evenly on the four six-hourly slots."""
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    calls = api(lambda r: httpx.Response(200, json={}))
+    with pytest.raises(ToolError):
+        await _call("ktemia_watch_hotel_price", {**_STAY, "checksPerDay": 3})
+    assert calls == []
+
+
+async def test_list_monitors_reports_the_plan_ceilings(api):
+    payload = {"monitors": [], "limits": {"monitors": 20, "checksPerDay": 1}}
+    api(lambda r: httpx.Response(200, json=payload))
+    result = await _call("ktemia_list_hotel_monitors", {})
+
+    assert not result.is_error
+    assert api.calls[0].url.path == "/hotels/monitors"
+    # The ceilings travel in structuredContent so the model can check them
+    # before offering to start another monitor.
+    assert result.structured_content == payload
+
+
+async def test_history_reads_one_monitor(api):
+    api(lambda r: httpx.Response(200, json={"monitorId": _MONITOR_ID, "checks": []}))
+    result = await _call(
+        "ktemia_get_hotel_price_history",
+        {"monitorId": _MONITOR_ID, "since": "2027-01-01"},
+    )
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].url.path == f"/hotels/monitors/{_MONITOR_ID}/history"
+    assert api.calls[0].url.params["since"] == "2027-01-01"
+
+
+@pytest.mark.parametrize(
+    "monitor_id",
+    ["5782", "The Standard High Line", "../../key", "mon_"],
+)
+async def test_a_value_that_is_not_a_monitor_id_never_reaches_the_api(api, monitor_id):
+    """The id goes into the request path, so a wrong one must not be sent."""
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    calls = api(lambda r: httpx.Response(200, json={}))
+    with pytest.raises(ToolError):
+        await _call("ktemia_get_hotel_price_history", {"monitorId": monitor_id})
+    assert calls == []
+
+
+async def test_update_sends_only_what_changed(api):
+    api(lambda r: httpx.Response(200, json={"monitorId": _MONITOR_ID}))
+    result = await _call(
+        "ktemia_update_hotel_monitor", {"monitorId": _MONITOR_ID, "status": "paused"}
+    )
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].method == "PATCH"
+    assert api.calls[0].url.path == f"/hotels/monitors/{_MONITOR_ID}"
+    assert api.bodies[0] == {"status": "paused"}
+
+
+async def test_update_with_nothing_to_change_is_refused_locally(api):
+    calls = api(lambda r: httpx.Response(200, json={}))
+    result = await _call("ktemia_update_hotel_monitor", {"monitorId": _MONITOR_ID})
+
+    assert result.is_error
+    error = _payload(result)["error"]
+    assert error["code"] == "MISSING_FIELD"
+    assert "need their own monitor" in error["message"]
+    assert calls == []
+
+
+async def test_a_target_price_and_clearing_it_together_is_refused(api):
+    calls = api(lambda r: httpx.Response(200, json={}))
+    result = await _call(
+        "ktemia_update_hotel_monitor",
+        {"monitorId": _MONITOR_ID, "targetPrice": 120, "clearTargetPrice": True},
+    )
+
+    assert result.is_error
+    assert _payload(result)["error"]["code"] == "INVALID_REQUEST"
+    assert calls == []
+
+
+async def test_clearing_a_target_price_is_sent_on_its_own(api):
+    api(lambda r: httpx.Response(200, json={"monitorId": _MONITOR_ID}))
+    await _call(
+        "ktemia_update_hotel_monitor",
+        {"monitorId": _MONITOR_ID, "clearTargetPrice": True},
+    )
+    assert api.bodies[0] == {"clearTargetPrice": True}
+
+
+async def test_stop_deletes_the_monitor(api):
+    api(lambda r: httpx.Response(200, json={"monitorId": _MONITOR_ID, "deleted": True}))
+    result = await _call("ktemia_stop_hotel_monitor", {"monitorId": _MONITOR_ID})
+
+    assert not result.is_error, _payload(result)
+    assert api.calls[0].method == "DELETE"
+    assert api.calls[0].url.path == f"/hotels/monitors/{_MONITOR_ID}"

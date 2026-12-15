@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-VERSION = "0.1.8"
+VERSION = "0.2.0"
 
 DEFAULT_BASE_URL = "https://api.ktemia.com"
 
@@ -141,6 +141,12 @@ class KtemiaClient:
 
     async def post(self, path: str, body: Any) -> Any:
         return await self._request("POST", path, body=body)
+
+    async def patch(self, path: str, body: Any) -> Any:
+        return await self._request("PATCH", path, body=body)
+
+    async def delete(self, path: str) -> Any:
+        return await self._request("DELETE", path)
 
     async def _request(
         self,

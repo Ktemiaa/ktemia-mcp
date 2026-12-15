@@ -2,7 +2,7 @@
 
 [![MCP Badge](https://lobehub.com/badge/mcp/ktemiaa-ktemia-mcp)](https://lobehub.com/mcp/ktemiaa-ktemia-mcp)
 
-A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Connect Cursor, Claude Code, Codex, VS Code, Claude Desktop, or any MCP client to it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link.
+A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars - and follows a hotel's price over time - with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Connect Cursor, Claude Code, Codex, VS Code, Claude Desktop, or any MCP client to it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link. It can also follow one property's price for one stay, re-pricing it on a schedule so the agent can say whether today's price is a good one.
 
 Hosted at `https://mcp.ktemia.com/mcp`, or run it yourself with Node (`npx -y @ktemia/mcp`) or Python (`uvx ktemia-mcp`).
 
@@ -19,6 +19,12 @@ Ktemia compares prices. It does not book the ticket, the car, or the room. The t
 | `ktemia_search_cars` | A hire at a city or airport |
 | `ktemia_get_details` | Every price and booking link for one chosen result |
 | `ktemia_get_hotel_reviews` | Guest reviews for one hotel |
+| `ktemia_get_hotel_price` | What one property costs for one stay, in one call |
+| `ktemia_watch_hotel_price` | Follow that price on a schedule, and keep the history |
+| `ktemia_list_hotel_monitors` | Every property being followed, and where its price stands |
+| `ktemia_get_hotel_price_history` | Every price recorded for one monitor |
+| `ktemia_update_hotel_monitor` | Pause, resume, retarget, or re-time a monitor |
+| `ktemia_stop_hotel_monitor` | Stop following a property and delete its history |
 
 Every plan can use the MCP server, including the [Free plan](https://www.ktemia.com/pricing/) with its 100 requests a month. A paid plan buys request volume and rate, not access.
 
@@ -31,7 +37,7 @@ The server ships in both languages, so you can run it with whichever runtime you
 | **Node** | [`@ktemia/mcp`](https://www.npmjs.com/package/@ktemia/mcp) | `npx -y @ktemia/mcp` | Node 20+ |
 | **Python** | [`ktemia-mcp`](https://pypi.org/project/ktemia-mcp/) | `uvx ktemia-mcp` | Python 3.10+ and [`uv`](https://docs.astral.sh/uv/) |
 
-They are not two codebases that happen to agree. Both read one shared contract, [`spec/tools.json`](spec/tools.json), for every tool name, description, enum, and limit, and CI fails if they drift. Same seven tools, same wording, same errors — pick either.
+They are not two codebases that happen to agree. Both read one shared contract, [`spec/tools.json`](spec/tools.json), for every tool name, description, enum, and limit, and CI fails if they drift. Same thirteen tools, same wording, same errors — pick either.
 
 `npx` and `uvx` both fetch the package on first run and cache it, so there is nothing to install or upgrade by hand.
 
@@ -41,7 +47,7 @@ You need an API key from [app.ktemia.com/api-keys](https://app.ktemia.com/api-ke
 
 ### Hosted: nothing to install
 
-The same seven tools are served at `https://mcp.ktemia.com/mcp` over Streamable HTTP. Send your key on every request as `X-API-Key: your-key` or `Authorization: Bearer your-key`. Without one the server answers `401` and runs nothing.
+The same thirteen tools are served at `https://mcp.ktemia.com/mcp` over Streamable HTTP. Send your key on every request as `X-API-Key: your-key` or `Authorization: Bearer your-key`. Without one the server answers `401` and runs nothing.
 
 Cursor, in `~/.cursor/mcp.json`:
 
@@ -70,7 +76,7 @@ url = "https://mcp.ktemia.com/mcp"
 bearer_token_env_var = "KTEMIA_API_KEY"
 ```
 
-**Claude.ai and ChatGPT: sign in instead.** Those apps connect by URL and cannot send a header. Add `https://mcp.ktemia.com/mcp` as a custom connector and sign in to your Ktemia account when prompted — no key to create or paste. The connector is limited to the seven search tools, requests count against your normal quota, and you can disconnect it from [app.ktemia.com/api-keys](https://app.ktemia.com/api-keys).
+**Claude.ai and ChatGPT: sign in instead.** Those apps connect by URL and cannot send a header. Add `https://mcp.ktemia.com/mcp` as a custom connector and sign in to your Ktemia account when prompted — no key to create or paste. The connector is limited to the thirteen search and monitor tools, requests count against your normal quota, and you can disconnect it from [app.ktemia.com/api-keys](https://app.ktemia.com/api-keys).
 
 VS Code and other clients: see the [MCP docs](https://www.ktemia.com/docs/mcp/#hosted).
 
@@ -323,7 +329,7 @@ uv run python scripts/smoke_wheel.py   # checks an installed build can start
 
 The offline suites stub the transport, so they cover what production cannot reach on demand — a spent quota, a rate limit, a timeout, a malformed upstream body — and assert that a missing required field is refused locally without an upstream call, so a guessed search cannot cost you a request.
 
-`python/tests/test_parity.py` is the one that keeps the packages honest: it asserts both register the same seven tools in the same order, that every description contains the shared spec's prose verbatim, that every metered tool says so and `ktemia_key_status` does not, and that no numeric parameter advertises an absurd bound.
+`python/tests/test_parity.py` is the one that keeps the packages honest: it asserts both register the same thirteen tools in the same order, that every description contains the shared spec's prose verbatim, that every metered tool says so and `ktemia_key_status` does not, and that no numeric parameter advertises an absurd bound.
 
 The live suites run only when `KTEMIA_API_KEY` is set. They exist to catch upstream contract drift: a renamed field would pass every stubbed test and break every real agent. A full pass is about a dozen requests per language.
 

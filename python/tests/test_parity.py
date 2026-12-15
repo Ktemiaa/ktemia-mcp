@@ -31,7 +31,21 @@ EXPECTED_TOOLS = [
     "ktemia_search_cars",
     "ktemia_get_details",
     "ktemia_get_hotel_reviews",
+    "ktemia_get_hotel_price",
+    "ktemia_watch_hotel_price",
+    "ktemia_list_hotel_monitors",
+    "ktemia_get_hotel_price_history",
+    "ktemia_update_hotel_monitor",
+    "ktemia_stop_hotel_monitor",
 ]
+
+#: The tools that change the account's own records rather than reading live
+#: provider data. Everything else must stay annotated read-only.
+WRITING_TOOLS = {
+    "ktemia_watch_hotel_price",
+    "ktemia_update_hotel_monitor",
+    "ktemia_stop_hotel_monitor",
+}
 
 
 async def _python_tools() -> dict[str, object]:
@@ -118,14 +132,33 @@ async def test_numeric_parameters_have_sane_bounds() -> None:
     assert array["items"].get("minimum") == 1 and array["items"].get("maximum") == 12, months
 
 
-async def test_all_tools_are_annotated_read_only() -> None:
+async def test_tool_annotations_match_the_spec() -> None:
+    """Annotations are the shared contract's, not a per-language default.
+
+    Only one tool deletes anything, and a client's consent prompt depends on
+    it saying so, so the hints are asserted against the spec rather than
+    assumed uniform.
+    """
     tools = await _python_tools()
     for name, tool in tools.items():
         assert tool.annotations is not None, name
+        hints = spec.tool(name)["annotations"]
         # Constructed with the wire names, read back as snake_case: the SDK
         # accepts the camelCase aliases but normalises the attributes.
-        assert tool.annotations.read_only_hint is True, name
-        assert tool.annotations.destructive_hint is False, name
+        assert tool.annotations.read_only_hint is hints["readOnlyHint"], name
+        assert tool.annotations.destructive_hint is hints["destructiveHint"], name
+        assert tool.annotations.idempotent_hint is hints["idempotentHint"], name
+        assert tool.annotations.open_world_hint is hints["openWorldHint"], name
+        # And the spec itself must not call a writing tool read-only.
+        assert hints["readOnlyHint"] is (name not in WRITING_TOOLS), name
+
+
+async def test_only_one_tool_is_destructive() -> None:
+    """Deleting a price history is the one irreversible thing here."""
+    destructive = {
+        t["name"] for t in spec.tools() if t["annotations"]["destructiveHint"]
+    }
+    assert destructive == {"ktemia_stop_hotel_monitor"}
 
 
 # ── Parity with the TypeScript package ───────────────────────────────────────

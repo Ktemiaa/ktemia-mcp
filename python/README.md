@@ -1,12 +1,12 @@
 # Ktemia MCP server (Python)
 
-A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Point Cursor, Claude Code, Claude Desktop, Codex, or any MCP client at it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link.
+A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars - and follows a hotel's price over time - with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Point Cursor, Claude Code, Claude Desktop, Codex, or any MCP client at it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link. It can also follow one property's price for one stay, re-pricing it on a schedule so the agent can say whether today's price is a good one.
 
 Ktemia compares prices. It does not book the ticket, the car, or the room. The traveller books on the seller's site.
 
-This is the Python package. A TypeScript package, [`@ktemia/mcp`](https://www.npmjs.com/package/@ktemia/mcp), exposes the same seven tools with the same descriptions and the same behaviour — both read one shared contract file, so pick whichever runtime you already have.
+This is the Python package. A TypeScript package, [`@ktemia/mcp`](https://www.npmjs.com/package/@ktemia/mcp), exposes the same thirteen tools with the same descriptions and the same behaviour — both read one shared contract file, so pick whichever runtime you already have.
 
-This package runs the server on your machine over stdio. There is also a hosted server at `https://mcp.ktemia.com/mcp` with the same seven tools and nothing to install — see [Hosted](#hosted-nothing-to-install) below.
+This package runs the server on your machine over stdio. There is also a hosted server at `https://mcp.ktemia.com/mcp` with the same thirteen tools and nothing to install — see [Hosted](#hosted-nothing-to-install) below.
 
 **[Get a free API key](https://app.ktemia.com/api-keys)** · [API reference](https://www.ktemia.com/docs/api/) · [Getting started](https://www.ktemia.com/docs/getting-started/) · [Pricing](https://www.ktemia.com/pricing/) · [Guide: flights in Cursor and Claude](https://www.ktemia.com/blog/flights-mcp/) · [Changelog](https://www.ktemia.com/docs/changelog/)
 
@@ -19,6 +19,12 @@ This package runs the server on your machine over stdio. There is also a hosted 
 | `ktemia_search_cars` | A hire at a city or airport |
 | `ktemia_get_details` | Every price and booking link for one chosen result |
 | `ktemia_get_hotel_reviews` | Guest reviews for one hotel |
+| `ktemia_get_hotel_price` | What one property costs for one stay, in one call |
+| `ktemia_watch_hotel_price` | Follow that price on a schedule, and keep the history |
+| `ktemia_list_hotel_monitors` | Every property being followed, and where its price stands |
+| `ktemia_get_hotel_price_history` | Every price recorded for one monitor |
+| `ktemia_update_hotel_monitor` | Pause, resume, retarget, or re-time a monitor |
+| `ktemia_stop_hotel_monitor` | Stop following a property and delete its history |
 
 Every plan can use the MCP server, including the [Free plan](https://www.ktemia.com/pricing/) with its 100 requests a month. A paid plan buys request volume and rate, not access.
 
@@ -28,7 +34,7 @@ You need an API key from [app.ktemia.com/api-keys](https://app.ktemia.com/api-ke
 
 ### Hosted: nothing to install
 
-The same seven tools are served at `https://mcp.ktemia.com/mcp` over Streamable HTTP, so there is no Python environment to set up. Send your key on every request as `X-API-Key: your-key` or `Authorization: Bearer your-key`. Without one the server answers `401` and runs nothing.
+The same thirteen tools are served at `https://mcp.ktemia.com/mcp` over Streamable HTTP, so there is no Python environment to set up. Send your key on every request as `X-API-Key: your-key` or `Authorization: Bearer your-key`. Without one the server answers `401` and runs nothing.
 
 Cursor, in `~/.cursor/mcp.json`:
 
@@ -57,7 +63,7 @@ url = "https://mcp.ktemia.com/mcp"
 bearer_token_env_var = "KTEMIA_API_KEY"
 ```
 
-**Claude.ai and ChatGPT: sign in instead.** Those apps connect by URL and cannot send a header. Add `https://mcp.ktemia.com/mcp` as a custom connector and sign in to your Ktemia account when prompted — no key to create or paste. The connector is limited to the seven search tools, requests count against your normal quota, and you can disconnect it from [app.ktemia.com/api-keys](https://app.ktemia.com/api-keys).
+**Claude.ai and ChatGPT: sign in instead.** Those apps connect by URL and cannot send a header. Add `https://mcp.ktemia.com/mcp` as a custom connector and sign in to your Ktemia account when prompted — no key to create or paste. The connector is limited to the thirteen search and monitor tools, requests count against your normal quota, and you can disconnect it from [app.ktemia.com/api-keys](https://app.ktemia.com/api-keys).
 
 VS Code and other clients: see the [MCP docs](https://www.ktemia.com/docs/mcp/#hosted).
 
