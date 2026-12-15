@@ -31,19 +31,25 @@ export function registerAccountTools(
       description: keyStatus.description,
       // The spec recommends this exact shape for a parameterless tool.
       inputSchema: z.object({}).strict(),
-      outputSchema: z.object({
-        key: z.object({
+      // Loose on purpose, at every level. The gateway grows fields - plan
+      // picked up maxConcurrent, then monitors and monitorChecksPerDay - and
+      // a closed schema turns each addition into a validation error on the
+      // client, which is how 0.2.0 shipped a ktemia_key_status that refused
+      // the gateway's own answer. The listed fields are still the contract;
+      // anything beyond them rides along.
+      outputSchema: z.looseObject({
+        key: z.looseObject({
           fingerprint: z.string(),
           status: z.string(),
           createdAt: z.string().nullable().optional(),
         }),
-        plan: z.object({
+        plan: z.looseObject({
           name: z.string(),
           monthlyQuota: z.number(),
           requestsPerSecond: z.number(),
           burst: z.number(),
         }),
-        usage: z.object({
+        usage: z.looseObject({
           month: z.string(),
           used: z.number(),
           remaining: z.number(),

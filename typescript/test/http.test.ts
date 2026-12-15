@@ -37,9 +37,20 @@ function stubUpstream(): Upstream[] {
     new Headers(init.headers).forEach((v, k) => (headers[k] = v));
     calls.push({ url: String(input), headers });
     // The real GET /key shape: the tool validates it against its outputSchema.
+    // Kept in step with the gateway, including the fields added after this
+    // tool was written - a fixture frozen at the shape the schema already
+    // knows cannot catch a schema that refuses the gateway's growth.
     return Response.json({
       key: { fingerprint: "abcd1234", status: "active", createdAt: null },
-      plan: { name: "free", monthlyQuota: 100, requestsPerSecond: 2, burst: 5 },
+      plan: {
+        name: "free",
+        monthlyQuota: 100,
+        requestsPerSecond: 2,
+        burst: 5,
+        maxConcurrent: 2,
+        monitors: 1,
+        monitorChecksPerDay: 1,
+      },
       usage: { month: "2026-11", used: 1, remaining: 99, resetsAt: "2026-12-01T00:00:00Z", scope: "account" },
       metered: false,
     });
@@ -110,6 +121,27 @@ for (const mode of ["legacy", "auto"] as const) {
       assert.equal(calls.length, 1);
       assert.equal(calls[0]!.url, `${API}/key`);
       assert.equal(calls[0]!.headers["x-api-key"], KEY_A);
+      await client.close();
+    });
+
+    test("a gateway answer wider than the schema is still accepted", async () => {
+      // How 0.2.0 broke: plan grew maxConcurrent, then the monitor
+      // allowances, and a closed output schema made the client reject the
+      // gateway's own answer - "structured content does not match the tool's
+      // output schema" - for the one tool an agent is told to call first.
+      // Tools are listed before the call, because that is when a client
+      // learns the schema it will validate against, and it is the path a
+      // real client takes.
+      stubUpstream();
+      const client = await connect(makeApp(), { "x-api-key": KEY_A }, mode);
+      await client.listTools();
+      const result = await client.callTool({ name: "ktemia_key_status", arguments: {} });
+      assert.notEqual(result.isError, true);
+      const plan = (result.structuredContent as { plan: Record<string, unknown> }).plan;
+      // The extra fields survive the trip rather than being stripped: an
+      // agent asking about monitors should see the allowance.
+      assert.equal(plan.monitors, 1);
+      assert.equal(plan.maxConcurrent, 2);
       await client.close();
     });
   });
