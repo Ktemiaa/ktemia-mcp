@@ -43,9 +43,17 @@ on to disambiguate. Every tool here is therefore prefixed `ktemia_`.
 
 ## Annotations
 
-All seven tools are reads against live provider data:
+The search, lookup and price tools are reads against live provider data:
 `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: false`,
-`openWorldHint: true`.
+`openWorldHint: true`. Two identical calls can legitimately return different
+prices, which is why they are not idempotent.
+
+The monitor tools are the exception, and the reason the four hints are read
+per tool out of `spec/tools.json` rather than defaulted in each language:
+`ktemia_watch_hotel_price` and `ktemia_update_hotel_monitor` write the
+account's own records, and `ktemia_stop_hotel_monitor` deletes a price history
+for good, so it is the one tool here with `destructiveHint: true`. A host that
+asks for confirmation before a destructive call should be given the chance to.
 
 Clients MUST treat annotations as untrusted unless the server is trusted, so
 these are hints for display and ordering, never a substitute for our own

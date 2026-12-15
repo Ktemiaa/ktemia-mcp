@@ -36,6 +36,16 @@ Vertical: TypeAlias = _literal("vertical")
 ReviewSort: TypeAlias = _literal("reviewSort")
 TravelerType: TypeAlias = _literal("travelerType")
 ReviewSource: TypeAlias = _literal("reviewSource")
+MonitorStatus: TypeAlias = _literal("monitorStatus")
+ReportChannel: TypeAlias = _literal("reportChannel")
+ReportCadence: TypeAlias = _literal("reportCadence")
+#: Checks a day a monitor may ask for. Ktemia runs the monitor job on four
+#: six-hourly slots, which 1, 2 and 4 divide evenly; 3 would not.
+ChecksPerDay: TypeAlias = Literal[1, 2, 4]
+#: A monitor id, matched against its real shape rather than taken as any
+#: string: it goes into the request path, so a model that passes a hotel name
+#: should be refused here instead of reaching the API as a different URL.
+MonitorId: TypeAlias = Annotated[str, Field(pattern=r"^mon_[A-Za-z0-9_-]{6,32}$")]
 #: A calendar month of the stay, 1 = January, matching the TypeScript schema.
 StayMonth: TypeAlias = Annotated[int, Field(ge=1, le=12)]
 

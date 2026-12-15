@@ -28,17 +28,27 @@ from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
 from .client import KtemiaError
 
-#: Every tool here reads live provider data. Nothing writes, nothing deletes,
-#: and two identical calls can legitimately return different prices.
-#:
-#: Per the spec, clients must treat annotations as untrusted hints, so these
-#: inform display and consent prompts only - they are not a security control.
-READ_ONLY_ANNOTATIONS = ToolAnnotations(
-    readOnlyHint=True,
-    destructiveHint=False,
-    idempotentHint=False,
-    openWorldHint=True,
-)
+
+def annotations(tool: dict[str, Any]) -> ToolAnnotations:
+    """One tool's annotations, as ``spec/tools.json`` declares them.
+
+    Read from the spec rather than defaulted per tool, because the TypeScript
+    server reads the same four hints out of the same file: that is what keeps
+    a consent prompt worded the same way in both packages. Most tools only
+    read live provider data, but the monitor tools create, change and delete
+    the account's own records, and one of them deletes a price history for
+    good.
+
+    Per the spec, clients must treat annotations as untrusted hints, so these
+    inform display and consent prompts only - they are not a security control.
+    """
+    hints = tool["annotations"]
+    return ToolAnnotations(
+        readOnlyHint=hints["readOnlyHint"],
+        destructiveHint=hints["destructiveHint"],
+        idempotentHint=hints["idempotentHint"],
+        openWorldHint=hints["openWorldHint"],
+    )
 
 
 def ok(data: dict[str, Any]) -> CallToolResult:

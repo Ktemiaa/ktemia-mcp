@@ -57,7 +57,7 @@ async function connect() {
   return { client, server };
 }
 
-/** The seven tools, as the README and the shared spec promise them. */
+/** The thirteen tools, as the README and the shared spec promise them. */
 const EXPECTED_TOOLS = [
   "ktemia_key_status",
   "ktemia_lookup",
@@ -66,10 +66,26 @@ const EXPECTED_TOOLS = [
   "ktemia_search_cars",
   "ktemia_get_details",
   "ktemia_get_hotel_reviews",
+  "ktemia_get_hotel_price",
+  "ktemia_watch_hotel_price",
+  "ktemia_list_hotel_monitors",
+  "ktemia_get_hotel_price_history",
+  "ktemia_update_hotel_monitor",
+  "ktemia_stop_hotel_monitor",
 ];
 
+/**
+ * The tools that change the account's own records rather than reading live
+ * provider data. Everything else must stay annotated read-only.
+ */
+const WRITING_TOOLS = new Set([
+  "ktemia_watch_hotel_price",
+  "ktemia_update_hotel_monitor",
+  "ktemia_stop_hotel_monitor",
+]);
+
 describe("tool registration", () => {
-  test("exactly the seven documented tools are exposed", async () => {
+  test("exactly the documented tools are exposed", async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     assert.deepEqual(
@@ -96,12 +112,24 @@ describe("tool registration", () => {
     }
   });
 
-  test("every tool is annotated read-only and non-destructive", async () => {
+  test("only the monitor-writing tools are annotated as writing", async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     for (const tool of tools) {
-      assert.equal(tool.annotations?.readOnlyHint, true, tool.name);
-      assert.equal(tool.annotations?.destructiveHint, false, tool.name);
+      const writes = WRITING_TOOLS.has(tool.name);
+      assert.equal(
+        tool.annotations?.readOnlyHint,
+        !writes,
+        `${tool.name}: a tool that changes the account's records must not ` +
+          "claim to be read-only, and a tool that only reads must not scare " +
+          "a host into asking for consent",
+      );
+      // Deleting a price history is the one irreversible thing here.
+      assert.equal(
+        tool.annotations?.destructiveHint,
+        tool.name === "ktemia_stop_hotel_monitor",
+        tool.name,
+      );
     }
   });
 
@@ -559,4 +587,196 @@ describe("bags", () => {
       assert.equal(calls.length, 0);
     });
   }
+});
+
+describe("hotel price monitors", () => {
+  const stay = {
+    hotelId: "5782",
+    checkin: "2027-03-10",
+    checkout: "2027-03-12",
+  };
+  const MONITOR_ID = "mon_8Kq2wR4tZ1xV";
+
+  test("pricing one property is a single request", async () => {
+    const calls = stubUpstream({ hotelId: "5782", available: true });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_get_hotel_price",
+      arguments: stay,
+    });
+
+    assert.notEqual(result.isError, true);
+    // Not a city search paged until the property turns up.
+    assert.equal(calls.length, 1);
+    assert.match(calls[0]?.url ?? "", /\/hotels\/price\?/);
+    assert.match(calls[0]?.url ?? "", /hotelId=5782/);
+  });
+
+  test("an unquoted hotelId is accepted when pricing", async () => {
+    const calls = stubUpstream({ available: false });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_get_hotel_price",
+      arguments: { ...stay, hotelId: 5782 },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.match(calls[0]?.url ?? "", /hotelId=5782/);
+  });
+
+  test("starting a monitor posts the stay", async () => {
+    const calls = stubUpstream({ monitorId: MONITOR_ID });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_watch_hotel_price",
+      arguments: { ...stay, checksPerDay: 2, targetPrice: 180 },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.equal(calls[0]?.method, "POST");
+    assert.match(calls[0]?.url ?? "", /\/hotels\/monitors$/);
+    assert.deepEqual(calls[0]?.body, {
+      ...stay,
+      checksPerDay: 2,
+      targetPrice: 180,
+    });
+  });
+
+  test("a frequency the six-hourly slots do not divide is refused", async () => {
+    const calls = stubUpstream();
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_watch_hotel_price",
+      arguments: { ...stay, checksPerDay: 3 },
+    });
+
+    assert.equal(result.isError, true);
+    assert.equal(calls.length, 0);
+  });
+
+  test("the monitor list is read as-is, ceilings included", async () => {
+    const payload = {
+      monitors: [],
+      limits: { monitors: 20, checksPerDay: 1 },
+    };
+    const calls = stubUpstream(payload);
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_list_hotel_monitors",
+      arguments: {},
+    });
+
+    assert.match(calls[0]?.url ?? "", /\/hotels\/monitors$/);
+    // The ceilings travel in structuredContent so the model can check them
+    // before offering to start another monitor.
+    assert.deepEqual(result.structuredContent, payload);
+  });
+
+  test("history is read for one monitor, with the window asked for", async () => {
+    const calls = stubUpstream({ monitorId: MONITOR_ID, checks: [] });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_get_hotel_price_history",
+      arguments: { monitorId: MONITOR_ID, since: "2027-01-01" },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.match(
+      calls[0]?.url ?? "",
+      new RegExp(`/hotels/monitors/${MONITOR_ID}/history\\?since=2027-01-01`),
+    );
+  });
+
+  // The id goes into the request path, so a wrong one must not be sent.
+  for (const monitorId of [
+    "5782",
+    "The Standard High Line",
+    "../../key",
+    "mon_",
+  ]) {
+    test(`${JSON.stringify(monitorId)} is not accepted as a monitor id`, async () => {
+      const calls = stubUpstream();
+      const { client } = await connect();
+
+      const result = await client.callTool({
+        name: "ktemia_get_hotel_price_history",
+        arguments: { monitorId },
+      });
+
+      assert.equal(result.isError, true);
+      assert.equal(calls.length, 0);
+    });
+  }
+
+  test("an update sends only what changed", async () => {
+    const calls = stubUpstream({ monitorId: MONITOR_ID });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_update_hotel_monitor",
+      arguments: { monitorId: MONITOR_ID, status: "paused" },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.equal(calls[0]?.method, "PATCH");
+    assert.match(calls[0]?.url ?? "", new RegExp(`/hotels/monitors/${MONITOR_ID}$`));
+    assert.deepEqual(calls[0]?.body, { status: "paused" });
+  });
+
+  test("an update with nothing to change is refused locally", async () => {
+    const calls = stubUpstream();
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_update_hotel_monitor",
+      arguments: { monitorId: MONITOR_ID },
+    });
+
+    assert.equal(result.isError, true);
+    assert.equal(calls.length, 0);
+    const text = String((result.content as { text: string }[])[0]?.text);
+    assert.match(text, /MISSING_FIELD/);
+    assert.match(text, /need their own monitor/);
+  });
+
+  test("a target price and clearing it together is refused", async () => {
+    const calls = stubUpstream();
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_update_hotel_monitor",
+      arguments: {
+        monitorId: MONITOR_ID,
+        targetPrice: 120,
+        clearTargetPrice: true,
+      },
+    });
+
+    assert.equal(result.isError, true);
+    assert.equal(calls.length, 0);
+    assert.match(
+      String((result.content as { text: string }[])[0]?.text),
+      /INVALID_REQUEST/,
+    );
+  });
+
+  test("stopping a monitor deletes it", async () => {
+    const calls = stubUpstream({ monitorId: MONITOR_ID, deleted: true });
+    const { client } = await connect();
+
+    const result = await client.callTool({
+      name: "ktemia_stop_hotel_monitor",
+      arguments: { monitorId: MONITOR_ID },
+    });
+
+    assert.notEqual(result.isError, true);
+    assert.equal(calls[0]?.method, "DELETE");
+    assert.match(calls[0]?.url ?? "", new RegExp(`/hotels/monitors/${MONITOR_ID}$`));
+  });
 });

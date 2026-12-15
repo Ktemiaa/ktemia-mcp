@@ -19,7 +19,10 @@ import subprocess
 import sys
 import threading
 
-EXPECTED = 7
+#: Tools the packaged server must serve. Hardcoded on purpose: this script
+#: runs against an installed wheel, so reading the count from the repository's
+#: spec would defeat the point of checking what the wheel actually ships.
+EXPECTED = 13
 
 REQUESTS = [
     {

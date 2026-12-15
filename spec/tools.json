@@ -14,6 +14,9 @@
     "askDoNotGuessNote": "Ask the user for anything missing rather than guessing. A guessed city or date searches the wrong trip, spends quota, and returns confident nonsense.",
     "quotaErrorNote": "On QUOTA_EXCEEDED, stop: the monthly allowance is gone and retrying cannot help. On RATE_LIMIT_EXCEEDED, wait for the Retry-After interval and retry; that one is temporary: too many requests per second, or more running at once than the plan allows (Free 2, Pro 10, Business 50).",
     "searchNotBookNote": "Ktemia searches and compares. It does not book, hold, or pay for anything. Booking links in the results hand off to the provider's own site.",
+    "propertyIdNote": "hotelId identifies one property. Get one from ktemia_lookup with kind='hotelLocation': entries that are a property carry a hotelId alongside locationId, which is only their city. A locationId is not a hotelId, and a hotelId guessed from a name matches nothing.",
+    "monitorNote": "A monitor is one property and one stay, re-priced on a schedule so that its price has a history. The stay cannot be changed afterwards: other dates are a different price series, so they need their own monitor. How many an account may keep, and how often each may be checked, come from its plan - ktemia_list_hotel_monitors reports both.",
+    "monitorCostNote": "Each scheduled check spends one request from the monthly quota, so a monitor checked four times a day costs about 120 requests a month. Check the budget with ktemia_key_status, which is free, before starting several.",
     "bookingLinkNote": "Each booking option's providerUrl is a Ktemia link that resolves the seller when it is opened and answers a 302 to the seller's own booking page. Give it to the user exactly as returned: do not unwrap, rewrite, or store it. A link works for one hour; after that it reports BOOKING_LINK_EXPIRED, so run a fresh search rather than reusing an old one. An option whose providerUrl is absent cannot be handed off: offer another seller. providerDomain, when present, names the site the link lands on, so you can say where the user will end up before they open it."
   },
   "enums": {
@@ -31,11 +34,16 @@
     "travelerType": ["families", "couples", "solo", "friends", "business"],
     "reviewSource": ["booking", "agoda", "priceline"],
     "lookupKind": ["airport", "airline", "hotelLocation", "carLocation"],
-    "vertical": ["flights", "hotels", "cars"]
+    "vertical": ["flights", "hotels", "cars"],
+    "monitorStatus": ["active", "paused"],
+    "reportChannel": ["dashboard", "email"],
+    "reportCadence": ["none", "weekly", "monthly"]
   },
   "limits": {
     "maxPassengersPerType": 9,
-    "searchTokenTtlSeconds": 3600
+    "searchTokenTtlSeconds": 3600,
+    "monitorSlotHours": 6,
+    "maxChecksPerDay": 4
   },
   "tools": [
     {
@@ -354,6 +362,193 @@
         "page": {
           "description": "Page number, starting at 1.",
           "default": 1
+        }
+      }
+    },
+    {
+      "name": "ktemia_get_hotel_price",
+      "title": "Price one hotel for one stay",
+      "description": "What one property costs for one stay, in one call: the cheapest bookable option for those exact dates. Use it when the user has already chosen a property and wants today's price, instead of searching a whole city and hunting for the row. A property that is listed but has nothing bookable for the stay answers available: false, which is an answer and not an error. For a price that is followed over time rather than asked once, start a monitor with ktemia_watch_hotel_price.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "params": {
+        "hotelId": {
+          "description": "The property to price.",
+          "required": true
+        },
+        "checkin": {
+          "description": "Check-in date as YYYY-MM-DD.",
+          "required": true
+        },
+        "checkout": {
+          "description": "Check-out date as YYYY-MM-DD. Must be after checkin.",
+          "required": true
+        },
+        "adults": {
+          "description": "Number of adults.",
+          "default": 2
+        },
+        "rooms": {
+          "description": "Number of rooms.",
+          "default": 1
+        },
+        "childAges": {
+          "description": "Ages of children sharing the room, as a list of years."
+        },
+        "country": {
+          "description": "Two-letter market code to price in, for example 'US'. It selects the market, and prices come back in that country's currency. There is no currency parameter."
+        }
+      }
+    },
+    {
+      "name": "ktemia_watch_hotel_price",
+      "title": "Start following a hotel's price",
+      "description": "Follow one property's price for one stay. Ktemia prices the stay immediately, so the monitor starts with a price rather than an empty history, and then re-prices it on the schedule you choose until the stay begins. Use it for 'tell me if this gets cheaper' and 'is now a good time to book', which a single search cannot answer. Read what it has recorded with ktemia_get_hotel_price_history.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "params": {
+        "hotelId": {
+          "description": "The property to follow.",
+          "required": true
+        },
+        "checkin": {
+          "description": "Check-in date as YYYY-MM-DD.",
+          "required": true
+        },
+        "checkout": {
+          "description": "Check-out date as YYYY-MM-DD. Must be after checkin.",
+          "required": true
+        },
+        "adults": {
+          "description": "Number of adults.",
+          "default": 2
+        },
+        "rooms": {
+          "description": "Number of rooms.",
+          "default": 1
+        },
+        "childAges": {
+          "description": "Ages of children sharing the room, as a list of years."
+        },
+        "country": {
+          "description": "Two-letter market code to price in, for example 'US'. It fixes the currency for the whole series and cannot be changed later, so the history stays comparable with itself. Omit for the US market."
+        },
+        "label": {
+          "description": "A short name for this monitor, for example 'March offsite', so a list of them reads as trips rather than ids."
+        },
+        "checksPerDay": {
+          "description": "How often to re-price the stay: 1, 2 or 4 times a day, placed on Ktemia's six-hourly slots. Asking for more than the plan allows is refused with CHECKS_TOO_OFTEN. Once a day is enough for a stay months out; four times a day is for the last days before a trip.",
+          "default": 1
+        },
+        "targetPrice": {
+          "description": "Flag the monitor once the nightly price reaches this or less, in the market's currency. Omit if the user only wants to watch the trend."
+        },
+        "reportChannel": {
+          "description": "Where the user wants the digest: in the Ktemia dashboard, or by email to the account address.",
+          "default": "dashboard"
+        },
+        "reportCadence": {
+          "description": "How often a digest of this monitor is sent. 'none' still records every price; it only means nothing is pushed.",
+          "default": "none"
+        }
+      }
+    },
+    {
+      "name": "ktemia_list_hotel_monitors",
+      "title": "List followed hotel prices",
+      "description": "Every property the account is currently following, with each one's latest price, how it has moved since the monitor started, its lowest and highest recorded price, and when it was last checked. Also reports the plan's ceilings, so you can tell whether another monitor can be started before trying. Call it before starting a monitor to avoid duplicating one the user already has.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "params": {}
+    },
+    {
+      "name": "ktemia_get_hotel_price_history",
+      "title": "Read a monitor's recorded prices",
+      "description": "Every price recorded for one monitor, oldest first, so a trend can be described rather than guessed at. Each entry says what the stay cost at that moment, or that nothing was bookable, or that the check failed - a gap in a price history is itself information. Use this to answer whether a price is unusually low right now.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "params": {
+        "monitorId": {
+          "description": "The monitor to read, from ktemia_watch_hotel_price or ktemia_list_hotel_monitors.",
+          "required": true
+        },
+        "since": {
+          "description": "Only checks at or after this ISO timestamp, for example '2027-01-01'."
+        },
+        "until": {
+          "description": "Only checks at or before this ISO timestamp."
+        }
+      }
+    },
+    {
+      "name": "ktemia_update_hotel_monitor",
+      "title": "Change how a hotel is followed",
+      "description": "Change one monitor: pause or resume it, rename it, re-price it more or less often, set or clear the target price, or change the digest. The property and the stay are fixed; to follow other dates, start another monitor. A paused monitor keeps everything it has recorded and is simply not checked until it is resumed.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "params": {
+        "monitorId": {
+          "description": "The monitor to change.",
+          "required": true
+        },
+        "label": {
+          "description": "A new short name for this monitor."
+        },
+        "status": {
+          "description": "'paused' stops the scheduled checks without losing the history; 'active' resumes them."
+        },
+        "checksPerDay": {
+          "description": "How often to re-price the stay: 1, 2 or 4 times a day. More than the plan allows is refused with CHECKS_TOO_OFTEN."
+        },
+        "targetPrice": {
+          "description": "Flag the monitor once the nightly price reaches this or less. Mutually exclusive with clearTargetPrice."
+        },
+        "clearTargetPrice": {
+          "description": "Remove the target price entirely. Send this instead of targetPrice, never both: no target is the absence of one, not a target of zero.",
+          "default": false
+        },
+        "reportChannel": {
+          "description": "Where the digest goes."
+        },
+        "reportCadence": {
+          "description": "How often a digest is sent."
+        }
+      }
+    },
+    {
+      "name": "ktemia_stop_hotel_monitor",
+      "title": "Stop following a hotel's price",
+      "description": "Stop following a property and delete every price recorded for it. This cannot be undone and the history cannot be recovered, so confirm with the user first, and offer ktemia_update_hotel_monitor with status='paused' when they only want the checks to stop. Deleting also frees one of the plan's monitor slots.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "params": {
+        "monitorId": {
+          "description": "The monitor to delete.",
+          "required": true
         }
       }
     }

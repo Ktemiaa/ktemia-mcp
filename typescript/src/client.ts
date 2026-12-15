@@ -6,7 +6,7 @@
  * and nothing else.
  */
 
-export const VERSION = "0.1.8";
+export const VERSION = "0.2.0";
 
 const DEFAULT_BASE_URL = "https://api.ktemia.com";
 
@@ -138,8 +138,16 @@ export class KtemiaClient {
     return this.request<T>("POST", path, { body });
   }
 
+  async patch<T = unknown>(path: string, body: unknown): Promise<T> {
+    return this.request<T>("PATCH", path, { body });
+  }
+
+  async delete<T = unknown>(path: string): Promise<T> {
+    return this.request<T>("DELETE", path, {});
+  }
+
   private async request<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
     opts: { query?: Record<string, unknown>; body?: unknown },
   ): Promise<T> {
