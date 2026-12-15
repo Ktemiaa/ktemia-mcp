@@ -6,7 +6,7 @@
  * and nothing else.
  */
 
-export const VERSION = "0.2.0";
+export const VERSION = "0.2.1";
 
 const DEFAULT_BASE_URL = "https://api.ktemia.com";
 
