@@ -229,7 +229,7 @@ Two different errors both arrive as HTTP 429, and they mean opposite things:
 
 | Code | Meaning | What to do |
 | ---- | ------- | ---------- |
-| `RATE_LIMIT_EXCEEDED` | Too many requests per second, or more running at once than the plan allows (Free 2, Pro 10, Business 50) | Wait for `Retry-After`, then retry |
+| `RATE_LIMIT_EXCEEDED` | Too many requests per second, or more running at once than the plan allows (Free 2, Pro 10, Growth 20, Business 50) | Wait for `Retry-After`, then retry |
 | `QUOTA_EXCEEDED` | The month's allowance is gone | Stop. Retrying cannot help. |
 
 Limits per plan are on [pricing](https://www.ktemia.com/pricing/).
@@ -350,7 +350,7 @@ See [PUBLISHING.md](PUBLISHING.md) for the npm and PyPI release process, includi
 
 - [Travel API reference](https://www.ktemia.com/docs/api/) — every field and error, with code in cURL, Python, Node, Go, Java, Ruby, and PHP
 - [Key status and quota](https://www.ktemia.com/docs/api/key/) · [Getting started](https://www.ktemia.com/docs/getting-started/) · [Changelog](https://www.ktemia.com/docs/changelog/)
-- [Flights](https://www.ktemia.com/docs/api/flights/search/) · [Hotels](https://www.ktemia.com/docs/api/hotels/search/) · [Cars](https://www.ktemia.com/docs/api/cars/search/)
+- [Flight search API](https://www.ktemia.com/docs/api/flights/search/) · [Hotel search API](https://www.ktemia.com/docs/api/hotels/search/) · [Hotel price monitoring API](https://www.ktemia.com/docs/api/hotels/monitors/create/) · [Hotel reviews API](https://www.ktemia.com/docs/api/hotels/reviews/) · [Car rental API](https://www.ktemia.com/docs/api/cars/search/)
 
 **For agents and tools**
 
@@ -360,8 +360,12 @@ See [PUBLISHING.md](PUBLISHING.md) for the npm and PyPI release process, includi
 
 **Guides**
 
-- [Flights in Cursor and Claude: MCP, skills, and instructions](https://www.ktemia.com/blog/flights-mcp/)
-- [Best travel API in 2026](https://www.ktemia.com/blog/best-travel-api/)
+- [Travel MCP server: flights, hotels, and cars](https://www.ktemia.com/blog/travel-mcp-server/) · [Flights MCP in Cursor and Claude](https://www.ktemia.com/blog/flights-mcp/)
+- [Flight search API](https://www.ktemia.com/blog/flight-search-api/) · [Google Flights API alternative](https://www.ktemia.com/blog/google-flights-api/) · [Kiwi Tequila API](https://www.ktemia.com/blog/kiwi-tequila-api/) · [Amadeus API vs Skyscanner API](https://www.ktemia.com/blog/amadeus-api-vs-skyscanner-api/)
+- [Hotel price API](https://www.ktemia.com/blog/hotel-price-api/) · [Hotel price drop alerts](https://www.ktemia.com/blog/hotel-price-drop-alerts/) · [Google Hotels API](https://www.ktemia.com/blog/google-hotels-api/) · [Booking.com API](https://www.ktemia.com/blog/booking-com-api/) · [Expedia API alternative](https://www.ktemia.com/blog/expedia-api-alternative/)
+- [Car rental API](https://www.ktemia.com/blog/car-rental-api/)
+- [Best travel API in 2026](https://www.ktemia.com/blog/best-travel-api/) · [Travel API pricing](https://www.ktemia.com/blog/travel-api-pricing/)
+
 
 ## About Ktemia
 

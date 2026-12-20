@@ -1,12 +1,12 @@
 [project]
 name = "ktemia-mcp"
-version = "0.2.1"
+version = "0.2.2"
 description = "Model Context Protocol server for the Ktemia travel search API - flights, hotels, and cars across 100+ providers"
 readme = "README.md"
 license = "MIT"
 authors = [{ name = "Ktemia" }]
 requires-python = ">=3.10"
-keywords = ["mcp", "modelcontextprotocol", "ktemia", "travel", "flights", "hotels", "car-rental"]
+keywords = ["mcp", "modelcontextprotocol", "ktemia", "travel", "flights", "hotels", "car-rental", "mcp-server", "travel-api", "flight-api", "hotel-api", "car-rental-api", "hotel-price-monitoring"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

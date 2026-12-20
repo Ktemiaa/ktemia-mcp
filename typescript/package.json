@@ -1,6 +1,6 @@
 {
   "name": "@ktemia/mcp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "mcpName": "io.github.Ktemiaa/ktemia-mcp",
   "description": "Model Context Protocol server for the Ktemia travel search API - flights, hotels, and cars across 100+ providers",
   "license": "MIT",
@@ -20,7 +20,13 @@
     "travel",
     "flights",
     "hotels",
-    "car-rental"
+    "car-rental",
+    "mcp-server",
+    "travel-api",
+    "flight-api",
+    "hotel-api",
+    "car-rental-api",
+    "hotel-price-monitoring"
   ],
   "type": "module",
   "bin": {
