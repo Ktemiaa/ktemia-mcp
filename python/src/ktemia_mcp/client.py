@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 
 DEFAULT_BASE_URL = "https://api.ktemia.com"
 
