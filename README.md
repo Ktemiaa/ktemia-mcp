@@ -1,6 +1,6 @@
 # Ktemia MCP server
 
-[![MCP Badge](https://lobehub.com/badge/mcp/ktemiaa-ktemia-mcp)](https://lobehub.com/mcp/ktemiaa-ktemia-mcp)
+[![MCP Badge](https://lobehub.com/badge/mcp/ktemiaa-ktemia-mcp)](https://lobehub.com/mcp/ktemiaa-ktemia-mcp) [![Ktemia MCP server on Glama](https://glama.ai/mcp/servers/Ktemiaa/ktemia-mcp/badges/score.svg)](https://glama.ai/mcp/servers/Ktemiaa/ktemia-mcp)
 
 A [Model Context Protocol](https://modelcontextprotocol.io/) server that searches and compares flights, hotels, and rental cars - and follows a hotel's price over time - with the [Ktemia](https://www.ktemia.com/) [API](https://www.ktemia.com/docs/api/). Connect Cursor, Claude Code, Codex, VS Code, Claude Desktop, or any MCP client to it, ask in plain language, and the agent looks up the place, runs the search, and returns each seller's price with a booking link. It can also follow one property's price for one stay, re-pricing it on a schedule so the agent can say whether today's price is a good one.
 
@@ -9,6 +9,8 @@ Hosted at `https://mcp.ktemia.com/mcp`, or run it yourself with Node (`npx -y @k
 **[Get a free API key](https://app.ktemia.com/api-keys)** · [API reference](https://www.ktemia.com/docs/api/) · [Getting started](https://www.ktemia.com/docs/getting-started/) · [Pricing](https://www.ktemia.com/pricing/) · [Guide: flights in Cursor and Claude](https://www.ktemia.com/blog/flights-mcp/) · [Changelog](https://www.ktemia.com/docs/changelog/)
 
 Ktemia compares prices. It does not book the ticket, the car, or the room. The traveller books on the seller's site.
+
+Browse the server's tools, check its quality score, and try it in the browser with MCP Inspector on its [Glama listing](https://glama.ai/mcp/servers/Ktemiaa/ktemia-mcp) before installing.
 
 | Tool | Use it for |
 | ---- | ---------- |
