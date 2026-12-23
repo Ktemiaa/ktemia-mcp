@@ -25,6 +25,7 @@
     "sortOrder": ["asc", "desc"],
     "flightSortBy": ["bestValue", "price", "duration", "departure", "arrival"],
     "hotelSortBy": ["bestValue", "price", "rating", "stars", "distance"],
+    "propertyType": ["house", "apartment", "condo", "villa"],
     "carSortBy": ["bestValue", "price", "rating", "distance"],
     "carClass": ["small", "medium", "large", "suv", "van", "pickup", "luxury", "convertible"],
     "transmission": ["automatic", "manual"],
@@ -211,6 +212,10 @@
         },
         "providers": {
           "description": "Restrict to these booking providers, using an id from availableFilters.bookingSites.options on a results page, for example 'Booking.com'. Guessed names match nothing."
+        },
+        "propertyTypes": {
+          "description": "Only these kinds of home, matched as any of them, for example ['house', 'villa']. Hotels and other stays are left out when this is set; omit it for every kind of stay.",
+          "enum": "propertyType"
         },
         "sortBy": {
           "description": "Result ordering.",

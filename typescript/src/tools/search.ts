@@ -292,6 +292,12 @@ export function registerSearchTools(
           .array(z.string())
           .optional()
           .describe(param(hotels.name, "providers")),
+        propertyTypes: z
+          .array(z.enum(values("propertyType")))
+          .min(1)
+          .max(4)
+          .optional()
+          .describe(param(hotels.name, "propertyTypes")),
         sortBy: z
           .enum(values("hotelSortBy"))
           .optional()
