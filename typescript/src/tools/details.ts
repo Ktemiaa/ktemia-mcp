@@ -31,7 +31,7 @@ export function registerDetailTools(
           .describe(param(details.name, "vertical")),
         token: idString().describe(param(details.name, "token")),
         resultId: idString().describe(param(details.name, "resultId")),
-      }),
+      }).strict(),
       annotations: details.annotations,
     },
     async ({
@@ -91,7 +91,7 @@ export function registerDetailTools(
           .max(1000)
           .optional()
           .describe(param(reviews.name, "page")),
-      }),
+      }).strict(),
       annotations: reviews.annotations,
     },
     async (args: Record<string, unknown>) => {

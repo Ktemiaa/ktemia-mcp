@@ -121,6 +121,39 @@ async def test_car_search_requires_pickup_and_dates(api):
     assert calls == []
 
 
+async def test_unknown_argument_is_refused_not_dropped(api):
+    # A customer sent propertyType for propertyTypes. Dropping it silently ran
+    # an unfiltered search that looked like a filtered one.
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    calls = api(_paged())
+    stay = {"location": "29230", "checkin": "2027-02-12", "checkout": "2027-02-14"}
+    with pytest.raises(ToolError, match="propertyType"):
+        await _call("ktemia_search_hotels", {**stay, "propertyType": ["house"]})
+    assert calls == []
+
+    await _call("ktemia_search_hotels", {**stay, "propertyTypes": ["house"]})
+    assert api.bodies[0]["propertyTypes"] == ["house"]
+
+
+async def test_every_tool_schema_forbids_unknown_arguments():
+    tools = await create_server(api_key="test-key").list_tools()
+    assert tools
+    for listed in tools:
+        assert listed.input_schema.get("additionalProperties") is False, listed.name
+
+
+async def test_unknown_argument_is_refused_on_every_tool(api):
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    calls = api(_paged())
+    server = create_server(api_key="test-key")
+    for listed in await server.list_tools():
+        with pytest.raises(ToolError, match="notAField"):
+            await server.call_tool(listed.name, {"notAField": 1})
+    assert calls == []
+
+
 async def test_paging_call_skips_the_guards(api):
     """With a nextToken the trip details are already encoded in the token."""
     calls = api(_paged())

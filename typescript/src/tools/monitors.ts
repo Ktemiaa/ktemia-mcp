@@ -86,7 +86,7 @@ export function registerMonitorTools(
           .length(2)
           .optional()
           .describe(param(price.name, "country")),
-      }),
+      }).strict(),
       annotations: price.annotations,
     },
     async (args: Record<string, unknown>) => {
@@ -164,7 +164,7 @@ export function registerMonitorTools(
           .enum(values("reportCadence"))
           .optional()
           .describe(param(watch.name, "reportCadence")),
-      }),
+      }).strict(),
       annotations: watch.annotations,
     },
     async (args: Record<string, unknown>) => {
@@ -214,7 +214,7 @@ export function registerMonitorTools(
         monitorId: monitorId().describe(param(history.name, "monitorId")),
         since: z.string().optional().describe(param(history.name, "since")),
         until: z.string().optional().describe(param(history.name, "until")),
-      }),
+      }).strict(),
       annotations: history.annotations,
     },
     async ({
@@ -281,7 +281,7 @@ export function registerMonitorTools(
           .enum(values("reportCadence"))
           .optional()
           .describe(param(update.name, "reportCadence")),
-      }),
+      }).strict(),
       annotations: update.annotations,
     },
     async (args: Record<string, unknown>) => {
@@ -335,7 +335,7 @@ export function registerMonitorTools(
       description: describe(stop.name, ["quotaNote"]),
       inputSchema: z.object({
         monitorId: monitorId().describe(param(stop.name, "monitorId")),
-      }),
+      }).strict(),
       annotations: stop.annotations,
     },
     async ({ monitorId: id }: { monitorId: string }) => {

@@ -171,7 +171,7 @@ export function registerSearchTools(
           .length(2)
           .optional()
           .describe(param(flights.name, "country")),
-      }),
+      }).strict(),
       annotations: flights.annotations,
     },
     async (args: Record<string, unknown>) => {
@@ -311,7 +311,7 @@ export function registerSearchTools(
           .length(2)
           .optional()
           .describe(param(hotels.name, "country")),
-      }),
+      }).strict(),
       annotations: hotels.annotations,
     },
     async (args: Record<string, unknown>) => {
@@ -437,7 +437,7 @@ export function registerSearchTools(
           .length(2)
           .optional()
           .describe(param(cars.name, "country")),
-      }),
+      }).strict(),
       annotations: cars.annotations,
     },
     async (args: Record<string, unknown>) => {

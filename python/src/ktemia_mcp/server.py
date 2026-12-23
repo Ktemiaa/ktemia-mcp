@@ -21,7 +21,7 @@ from typing import Annotated, Any
 
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from . import spec
 from .client import VERSION, KtemiaClient, KtemiaError
@@ -768,4 +768,32 @@ def create_server(
         except Exception as error:  # noqa: BLE001
             return fail(error)
 
+    _forbid_unknown_arguments(app)
     return app
+
+
+def _forbid_unknown_arguments(app: MCPServer) -> None:
+    """Reject a tool call that names an argument the tool does not have.
+
+    The SDK builds each tool's argument model from its signature and ignores
+    keys it does not know, so ``propertyType`` sent for ``propertyTypes`` ran
+    an unfiltered search and returned normal-looking results. The API itself
+    answers an unknown field with a 400; this gives a tool call the same rule,
+    and states it in the published schema as ``additionalProperties: false``.
+
+    The SDK has no public switch for this, so it swaps in a subclass of each
+    argument model. ``test_tools.py`` pins the behaviour, so an SDK change that
+    breaks it fails CI rather than quietly re-opening the gap.
+    """
+    for registered in app._tool_manager.list_tools():
+        base = registered.fn_metadata.arg_model
+        strict = type(
+            base.__name__,
+            (base,),
+            {
+                "model_config": ConfigDict(**base.model_config, extra="forbid"),
+                "__module__": base.__module__,
+            },
+        )
+        registered.fn_metadata = registered.fn_metadata.model_copy(update={"arg_model": strict})
+        registered.parameters = {**registered.parameters, "additionalProperties": False}

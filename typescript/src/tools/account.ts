@@ -90,7 +90,7 @@ export function registerAccountTools(
           .optional()
           .describe(param(lookup.name, "country")),
         locale: z.string().optional().describe(param(lookup.name, "locale")),
-      }),
+      }).strict(),
       annotations: lookup.annotations,
     },
     async ({

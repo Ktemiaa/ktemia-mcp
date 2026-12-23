@@ -215,6 +215,41 @@ describe("tool registration", () => {
 });
 
 describe("missing arguments are refused without spending quota", () => {
+  test("an unknown argument is refused, not silently dropped", async () => {
+    // A customer sent propertyType for propertyTypes. Dropping it ran an
+    // unfiltered search that looked like a filtered one.
+    const calls = stubUpstream();
+    const { client } = await connect();
+    const stay = { location: "29230", checkin: "2027-02-12", checkout: "2027-02-14" };
+
+    const wrong = await client.callTool({
+      name: "ktemia_search_hotels",
+      arguments: { ...stay, propertyType: ["house"] },
+    });
+    assert.equal(wrong.isError, true);
+    assert.match(String((wrong.content as { text: string }[])[0]?.text), /propertyType/);
+    assert.equal(calls.length, 0);
+
+    await client.callTool({
+      name: "ktemia_search_hotels",
+      arguments: { ...stay, propertyTypes: ["house"] },
+    });
+    assert.deepEqual((calls[0]?.body as { propertyTypes?: string[] }).propertyTypes, ["house"]);
+  });
+
+  test("every tool refuses an unknown argument and says so in its schema", async () => {
+    const calls = stubUpstream();
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    assert.ok(tools.length > 0);
+    for (const listed of tools) {
+      assert.equal(listed.inputSchema.additionalProperties, false, listed.name);
+      const result = await client.callTool({ name: listed.name, arguments: { notAField: 1 } });
+      assert.equal(result.isError, true, listed.name);
+    }
+    assert.equal(calls.length, 0);
+  });
+
   test("a flight search with no trip details makes no upstream call", async () => {
     const calls = stubUpstream();
     const { client } = await connect();
