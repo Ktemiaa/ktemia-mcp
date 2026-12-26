@@ -55,7 +55,6 @@ export function registerMonitorTools(
       title: price.title,
       description: describe(price.name, [
         "propertyIdNote",
-        "askDoNotGuessNote",
         "quotaNote",
         "searchNotBookNote",
       ]),
@@ -113,7 +112,6 @@ export function registerMonitorTools(
         "propertyIdNote",
         "monitorNote",
         "monitorCostNote",
-        "askDoNotGuessNote",
         "quotaNote",
       ]),
       inputSchema: z.object({

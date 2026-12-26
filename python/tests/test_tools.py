@@ -75,7 +75,7 @@ async def test_flight_search_without_a_route_is_refused(api):
     assert result.is_error
     error = _payload(result)["error"]
     assert error["code"] == "MISSING_FIELD"
-    assert "Ask the user" in error["message"]
+    assert "no request was spent" in error["message"]
     # The point of the guard: no upstream request was made.
     assert calls == []
 

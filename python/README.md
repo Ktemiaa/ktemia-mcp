@@ -206,7 +206,7 @@ Limits per plan are on [pricing](https://www.ktemia.com/pricing/).
 - The key is never a tool parameter. An agent should never ask you to paste it into a tool call, and the server never exposes it in a result.
 - A `KTEMIA_API_URL` override must be `https://` (or localhost, for development), and redirects are refused, so the key cannot be sent to another host.
 - Upstream calls carry `X-Ktemia-Client: mcp/<version>`, so MCP traffic is distinguishable from direct API traffic in Ktemia's own logs.
-- Every tool is read-only. Nothing here books, pays, holds, or cancels anything.
+- No tool books, pays or cancels a trip. Ten tools only read. Three change your own hotel monitors: watch, update and stop.
 
 Consider using a **separate key** for your editor, so you can revoke it without touching a production integration. The quota is per account, so a second key costs you nothing in allowance.
 

@@ -11,7 +11,6 @@
   "shared": {
     "quotaNote": "Costs one API request against the account's monthly quota. Starting a search and reading each page are separate requests.",
     "tokenLifetimeNote": "Tokens are opaque and expire one hour after the search starts. Page through with the nextToken from the previous page; when nextToken is absent there are no more pages. If a token has expired, start a new search rather than retrying the same token.",
-    "askDoNotGuessNote": "Ask the user for anything missing rather than guessing. A guessed city or date searches the wrong trip, spends quota, and returns confident nonsense.",
     "quotaErrorNote": "On QUOTA_EXCEEDED, stop: the monthly allowance is gone and retrying cannot help. On RATE_LIMIT_EXCEEDED, wait for the Retry-After interval and retry; that one is temporary: too many requests per second, or more running at once than the plan allows (Free 2, Pro 10, Business 50).",
     "searchNotBookNote": "Ktemia searches and compares. It does not book, hold, or pay for anything. Booking links in the results hand off to the provider's own site.",
     "propertyIdNote": "hotelId identifies one property. Get one from ktemia_lookup with kind='hotelLocation': entries that are a property carry a hotelId alongside locationId, which is only their city. A locationId is not a hotelId, and a hotelId guessed from a name matches nothing.",
@@ -454,7 +453,7 @@
           "default": 1
         },
         "targetPrice": {
-          "description": "Flag the monitor once the nightly price reaches this or less, in the market's currency. Omit if the user only wants to watch the trend."
+          "description": "Flag the monitor once the price for the whole stay, before tax, reaches this or less, in the market's currency. Optional: without it the monitor only records the price."
         },
         "reportChannel": {
           "description": "Where the user wants the digest: in the Ktemia dashboard, or by email to the account address.",
@@ -507,7 +506,7 @@
       "description": "Change one monitor: pause or resume it, rename it, re-price it more or less often, set or clear the target price, or change the digest. The property and the stay are fixed; to follow other dates, start another monitor. A paused monitor keeps everything it has recorded and is simply not checked until it is resumed.",
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
@@ -526,7 +525,7 @@
           "description": "How often to re-price the stay: 1, 2 or 4 times a day. More than the plan allows is refused with CHECKS_TOO_OFTEN."
         },
         "targetPrice": {
-          "description": "Flag the monitor once the nightly price reaches this or less. Mutually exclusive with clearTargetPrice."
+          "description": "Flag the monitor once the price for the whole stay, before tax, reaches this or less. Mutually exclusive with clearTargetPrice."
         },
         "clearTargetPrice": {
           "description": "Remove the target price entirely. Send this instead of targetPrice, never both: no target is the absence of one, not a target of zero.",
@@ -543,7 +542,7 @@
     {
       "name": "ktemia_stop_hotel_monitor",
       "title": "Stop following a hotel's price",
-      "description": "Stop following a property and delete every price recorded for it. This cannot be undone and the history cannot be recovered, so confirm with the user first, and offer ktemia_update_hotel_monitor with status='paused' when they only want the checks to stop. Deleting also frees one of the plan's monitor slots.",
+      "description": "Stop following a property and delete every price recorded for it. This cannot be undone and the history cannot be recovered. To stop the checks and keep the history, ktemia_update_hotel_monitor with status='paused' does that instead. Deleting also frees one of the plan's monitor slots.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,

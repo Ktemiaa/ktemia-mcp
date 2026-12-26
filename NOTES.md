@@ -51,9 +51,13 @@ prices, which is why they are not idempotent.
 The monitor tools are the exception, and the reason the four hints are read
 per tool out of `spec/tools.json` rather than defaulted in each language:
 `ktemia_watch_hotel_price` and `ktemia_update_hotel_monitor` write the
-account's own records, and `ktemia_stop_hotel_monitor` deletes a price history
-for good, so it is the one tool here with `destructiveHint: true`. A host that
-asks for confirmation before a destructive call should be given the chance to.
+account's own records. Watching only adds a monitor, so it is
+`destructiveHint: false`. The spec reserves `false` for additive changes,
+and updating overwrites existing settings: it can pause the scheduled checks
+or clear the target price. So `ktemia_update_hotel_monitor` is
+`destructiveHint: true`, like `ktemia_stop_hotel_monitor`, which deletes a
+price history for good. A host that asks for confirmation before a
+destructive call should be given the chance to.
 
 Clients MUST treat annotations as untrusted unless the server is trusted, so
 these are hints for display and ordering, never a substitute for our own

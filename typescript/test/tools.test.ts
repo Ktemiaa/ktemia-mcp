@@ -124,10 +124,13 @@ describe("tool registration", () => {
           "claim to be read-only, and a tool that only reads must not scare " +
           "a host into asking for consent",
       );
-      // Deleting a price history is the one irreversible thing here.
+      // destructiveHint false means additive changes only (MCP spec). Updating
+      // a monitor overwrites its settings and stopping one deletes its
+      // history; creating one only adds.
       assert.equal(
         tool.annotations?.destructiveHint,
-        tool.name === "ktemia_stop_hotel_monitor",
+        tool.name === "ktemia_update_hotel_monitor" ||
+          tool.name === "ktemia_stop_hotel_monitor",
         tool.name,
       );
     }
@@ -137,8 +140,8 @@ describe("tool registration", () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     for (const tool of tools) {
-      // The descriptions are the product: they are what stops an agent
-      // guessing a city or retrying a dead quota.
+      // The descriptions are the product: they say what each tool does,
+      // what it needs and what it costs.
       assert.ok(
         (tool.description ?? "").length > 80,
         `${tool.name} has a thin description`,
@@ -193,11 +196,6 @@ describe("tool registration", () => {
     ]) {
       const tool = tools.find((t) => t.name === name);
       assert.match(tool?.description ?? "", /quota/i, `${name} must state the cost`);
-      assert.match(
-        tool?.description ?? "",
-        /ask the user/i,
-        `${name} must tell the model to ask rather than guess`,
-      );
       assert.match(
         tool?.description ?? "",
         /expire/i,
@@ -267,7 +265,7 @@ describe("missing arguments are refused without spending quota", () => {
     );
     const text = String((result.content as { text: string }[])[0]?.text);
     assert.match(text, /MISSING_FIELD/);
-    assert.match(text, /guessed route spends quota/i);
+    assert.match(text, /no request was spent/i);
   });
 
   test("a flat trip and a legs list together is a conflict, not a guess", async () => {

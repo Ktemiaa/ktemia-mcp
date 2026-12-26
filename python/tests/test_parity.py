@@ -153,12 +153,18 @@ async def test_tool_annotations_match_the_spec() -> None:
         assert hints["readOnlyHint"] is (name not in WRITING_TOOLS), name
 
 
-async def test_only_one_tool_is_destructive() -> None:
-    """Deleting a price history is the one irreversible thing here."""
+async def test_tools_that_overwrite_or_delete_are_destructive() -> None:
+    """Per the MCP spec, destructiveHint false means additive changes only.
+
+    Updating a monitor overwrites its settings (it can pause the checks or
+    clear the target price) and stopping one deletes its history, so a host
+    that confirms destructive calls must be given the chance to. Creating a
+    monitor only adds, so it stays non-destructive.
+    """
     destructive = {
         t["name"] for t in spec.tools() if t["annotations"]["destructiveHint"]
     }
-    assert destructive == {"ktemia_stop_hotel_monitor"}
+    assert destructive == {"ktemia_update_hotel_monitor", "ktemia_stop_hotel_monitor"}
 
 
 # ── Parity with the TypeScript package ───────────────────────────────────────

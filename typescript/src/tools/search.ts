@@ -84,7 +84,6 @@ export function registerSearchTools(
     {
       title: flights.title,
       description: describe(flights.name, [
-        "askDoNotGuessNote",
         "tokenLifetimeNote",
         "quotaNote",
         "searchNotBookNote",
@@ -193,9 +192,8 @@ export function registerSearchTools(
               status: 400,
               message:
                 "A flight search needs either origin, destination and " +
-                "departureDate, or a legs list for multi-city. Ask the user " +
-                "for whichever is missing instead of guessing: a guessed " +
-                "route spends quota and returns the wrong trip.",
+                "departureDate, or a legs list for multi-city. Nothing was " +
+                "searched and no request was spent.",
             });
           }
           if (flat && multi) {
@@ -229,7 +227,6 @@ export function registerSearchTools(
     {
       title: hotels.title,
       description: describe(hotels.name, [
-        "askDoNotGuessNote",
         "tokenLifetimeNote",
         "quotaNote",
         "searchNotBookNote",
@@ -333,8 +330,8 @@ export function registerSearchTools(
               status: 400,
               param: missing[0],
               message:
-                `A hotel search needs ${missing.join(", ")}. Ask the user ` +
-                "rather than guessing. The location must be an id from " +
+                `A hotel search needs ${missing.join(", ")}. The location ` +
+                "must be an id from " +
                 "ktemia_lookup with kind='hotelLocation', not a city name.",
             });
           }
@@ -360,7 +357,6 @@ export function registerSearchTools(
     {
       title: cars.title,
       description: describe(cars.name, [
-        "askDoNotGuessNote",
         "tokenLifetimeNote",
         "quotaNote",
         "searchNotBookNote",
@@ -459,8 +455,8 @@ export function registerSearchTools(
               status: 400,
               param: missing[0],
               message:
-                `A car search needs ${missing.join(", ")}. Ask the user ` +
-                "rather than guessing. The pickup location must be an id " +
+                `A car search needs ${missing.join(", ")}. The pickup ` +
+                "location must be an id " +
                 "from ktemia_lookup with kind='carLocation'.",
             });
           }

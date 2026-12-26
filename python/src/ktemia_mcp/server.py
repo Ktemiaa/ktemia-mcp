@@ -223,7 +223,7 @@ def create_server(
         title=flights["title"],
         description=spec.describe(
             flights["name"],
-            ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
+            ["tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
         annotations=annotations(flights),
     )
@@ -256,9 +256,7 @@ def create_server(
                         message=(
                             "A flight search needs either origin, destination "
                             "and departureDate, or a legs list for multi-city. "
-                            "Ask the user for whichever is missing instead of "
-                            "guessing: a guessed route spends quota and "
-                            "returns the wrong trip."
+                            "Nothing was searched and no request was spent."
                         ),
                     )
                 if flat and multi:
@@ -304,7 +302,7 @@ def create_server(
         title=hotels["title"],
         description=spec.describe(
             hotels["name"],
-            ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
+            ["tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
         annotations=annotations(hotels),
     )
@@ -348,9 +346,8 @@ def create_server(
                         status=400,
                         param=missing[0],
                         message=(
-                            f"A hotel search needs {', '.join(missing)}. Ask "
-                            "the user rather than guessing. The location must "
-                            "be an id from ktemia_lookup with "
+                            f"A hotel search needs {', '.join(missing)}. The "
+                            "location must be an id from ktemia_lookup with "
                             "kind='hotelLocation', not a city name."
                         ),
                     )
@@ -388,7 +385,7 @@ def create_server(
         title=cars["title"],
         description=spec.describe(
             cars["name"],
-            ["askDoNotGuessNote", "tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
+            ["tokenLifetimeNote", "quotaNote", "searchNotBookNote"],
         ),
         annotations=annotations(cars),
     )
@@ -425,9 +422,8 @@ def create_server(
                         status=400,
                         param=missing[0],
                         message=(
-                            f"A car search needs {', '.join(missing)}. Ask the "
-                            "user rather than guessing. The pickup location "
-                            "must be an id from ktemia_lookup with "
+                            f"A car search needs {', '.join(missing)}. The "
+                            "pickup location must be an id from ktemia_lookup with "
                             "kind='carLocation'."
                         ),
                     )
@@ -541,7 +537,7 @@ def create_server(
         title=price["title"],
         description=spec.describe(
             price["name"],
-            ["propertyIdNote", "askDoNotGuessNote", "quotaNote", "searchNotBookNote"],
+            ["propertyIdNote", "quotaNote", "searchNotBookNote"],
         ),
         annotations=annotations(price),
     )
@@ -588,7 +584,6 @@ def create_server(
                 "propertyIdNote",
                 "monitorNote",
                 "monitorCostNote",
-                "askDoNotGuessNote",
                 "quotaNote",
             ],
         ),
